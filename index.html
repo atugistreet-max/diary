@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>はるの 絵日記メーカー</title>
+  <meta name="theme-color" content="#ff9f43" />
+  <style>
+    :root {
+      --bg: #fff9f0;
+      --card: #ffffff;
+      --primary: #ff9f43;
+      --primary-dark: #e67e22;
+      --accent: #48dbfb;
+      --text: #2d3436;
+      --muted: #636e72;
+      --border: #f1e5d3;
+      --danger: #ff6b6b;
+      --success: #1dd1a1;
+      --ai: #6c5ce7;
+      --ai-dark: #5649c0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, #ff9f43, #feca57);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.04em;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    .btn-ai {
+      background: var(--ai);
+      color: #fff;
+    }
+    .btn-ai:hover {
+      background: var(--ai-dark);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.28);
+      color: #fff;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 2px solid var(--border);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-mic {
+      background: #ff6b6b;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+    }
+    .btn-mic.listening {
+      animation: pulse 1.2s infinite;
+      background: #ee5253;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.6); }
+      70% { box-shadow: 0 0 0 12px rgba(255, 107, 107, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0); }
+    }
+
+    main {
+      max-width: 980px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: #fff;
+      color: var(--muted);
+      border: 2px solid var(--border);
+      padding: 10px 18px;
+      border-radius: 999px;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 20px;
+      border: 2px solid var(--border);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+      margin-bottom: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 6px;
+      font-size: 0.92rem;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      font-family: inherit;
+      font-size: 1rem;
+      background: #fffdf9;
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    .row-inline {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .diary-preview-box {
+      border: 4px solid #feca57;
+      border-radius: 16px;
+      background: #fff;
+      padding: 14px;
+      text-align: center;
+      position: relative;
+    }
+
+    canvas#previewCanvas {
+      width: 100%;
+      max-width: 520px;
+      height: auto;
+      border-radius: 10px;
+      border: 2px dashed #f1e5d3;
+      background: #fffaf2;
+    }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 14px;
+      background: rgba(255, 255, 255, 0.88);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: var(--ai);
+      gap: 10px;
+    }
+
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 4px solid #e0dcff;
+      border-top-color: var(--ai);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .char-item {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+      background: #fffdf9;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .char-item.selected {
+      border-color: var(--primary);
+      background: #fff3e0;
+    }
+
+    .char-item img {
+      width: 76px;
+      height: 76px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .char-item .char-name {
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+
+    .char-item .delete-char {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: rgba(255, 107, 107, 0.9);
+      color: #fff;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      font-size: 0.75rem;
+      line-height: 22px;
+    }
+
+    .diary-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .diary-card {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .diary-card img {
+      width: 100%;
+      height: 170px;
+      object-fit: cover;
+      background: #fffaf2;
+    }
+
+    .diary-card-body {
+      padding: 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .diary-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .diary-text {
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      white-space: pre-wrap;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .status-msg {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .status-msg.error {
+      color: #d63031;
+      font-weight: bold;
+    }
+
+    .status-msg.ok {
+      color: #00b894;
+      font-weight: bold;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📔 はるの 絵日記メーカー</h1>
+    <div class="header-actions">
+      <button class="btn-secondary" id="openSettingsBtn">⚙️ せってい</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="create">✏️ 絵日記をかく</button>
+      <button class="tab-btn" data-tab="album">📚 みんなの絵日記</button>
+      <button class="tab-btn" data-tab="chars">👨‍👩‍👦 キャラクター登録</button>
+    </div>
+
+    <!-- 1. 作成タブ -->
+    <section id="tab-create">
+      <div class="grid-2">
+        <div class="card">
+          <div class="row-inline">
+            <div style="flex: 1; min-width: 140px;">
+              <label for="diaryDate">📅 日づけ</label>
+              <input type="date" id="diaryDate" />
+            </div>
+            <div style="flex: 1; min-width: 120px;">
+              <label for="diaryWeather">☀️ てんき</label>
+              <select id="diaryWeather">
+                <option value="☀️ はれ">☀️ はれ</option>
+                <option value="⛅ くもり">⛅ くもり</option>
+                <option value="☔ あめ">☔ あめ</option>
+                <option value="❄️ ゆき">❄️ ゆき</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 12px;">
+            <label for="diaryTitle">🏷️ タイトル</label>
+            <input type="text" id="diaryTitle" placeholder="例：おじいちゃんとゲームしたよ！" />
+          </div>
+
+          <div style="margin-bottom: 10px;">
+            <label for="diaryText">💬 今日あったこと</label>
+            <div class="row-inline">
+              <button class="btn-mic" id="micBtn">🎤 声で入力する</button>
+              <span class="status-msg" id="micStatus">ボタンを押して話しかけてね</span>
+            </div>
+            <textarea id="diaryText" placeholder="ここに今日あったことを話しかけるか、入力してね。"></textarea>
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <label>🌟 出てくる人（クリックでえらぶ）</label>
+            <div class="char-grid" id="selectCharGrid"></div>
+            <p class="status-msg" id="noCharHint">※「キャラクター登録」タブから写真を登録するとここで選べます。</p>
+          </div>
+
+          <div class="row-inline">
+            <button class="btn-ai" id="aiGenerateBtn">✨ AIで絵をかく</button>
+            <button class="btn-outline" id="previewBtn">🖼️ プレビュー更新</button>
+            <button class="btn-success" id="saveBtn">💾 保存する</button>
+          </div>
+          <div class="status-msg" id="actionStatus"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top: 0;">🖼️ できあがりプレビュー</h3>
+          <div class="diary-preview-box">
+            <canvas id="previewCanvas" width="640" height="560"></canvas>
+            <div class="loading-overlay hidden" id="aiLoadingOverlay">
+              <div class="spinner"></div>
+              <div>AIが絵をかいています...</div>
+            </div>
+          </div>
+          <div class="row-inline" style="justify-content: center; margin-top: 12px;">
+            <button class="btn-outline" id="downloadBtn">⬇️ 画像としてダウンロード</button>
+            <button class="btn-outline hidden" id="clearAiImgBtn">↩️ 絵をリセット</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. アルバムタブ -->
+    <section id="tab-album" class="hidden">
+      <div class="card">
+        <h3 style="margin-top: 0;">📚 保存した絵日記</h3>
+        <div class="diary-list" id="diaryList"></div>
+        <p class="status-msg" id="emptyAlbumMsg">まだ保存された絵日記はありません。</p>
+      </div>
+    </section>
+
+    <!-- 3. キャラクター登録タブ -->
+    <section id="tab-chars" class="hidden">
+      <div class="card">
+        <h3 style="margin-top: 0;">👨‍👩‍👦 キャラクター（本人・家族）を登録</h3>
+        <div class="row-inline">
+          <div style="flex: 1; min-width: 160px;">
+            <label for="charNameInput">なまえ</label>
+            <input type="text" id="charNameInput" placeholder="例：はる、おじいちゃん、ママ" />
+          </div>
+          <div style="flex: 1; min-width: 200px;">
+            <label for="charFileInput">しゃしん・イラスト</label>
+            <input type="file" id="charFileInput" accept="image/*" />
+          </div>
+        </div>
+        <button class="btn-primary" id="addCharBtn">➕ キャラクターを追加</button>
+        <div class="status-msg" id="charStatus"></div>
+        <hr style="border: none; border-top: 2px dashed var(--border); margin: 18px 0;" />
+        <h4>登録ずみのキャラクター</h4>
+        <div class="char-grid" id="manageCharGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 設定モーダル -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal">
+      <h3 style="margin-top: 0;">⚙️ アプリせってい（Gemini API）</h3>
+      <p style="font-size: 0.88rem; color: var(--muted);">
+        APIキーはこのパソコンのブラウザ内（localStorage）だけに保存されます。GitHubには公開されません。
+      </p>
+      <div style="margin-bottom: 12px;">
+        <label for="apiKeyInput">Gemini APIキー</label>
+        <input type="password" id="apiKeyInput" placeholder="AIza..." />
+      </div>
+      <div style="margin-bottom: 14px;">
+        <label for="modelNameInput">画像生成モデル名</label>
+        <input type="text" id="modelNameInput" placeholder="gemini-2.5-flash-image" />
+        <div class="status-msg">※ 既定値：<code>gemini-2.5-flash-image</code>（変更可能）</div>
+      </div>
+      <div class="row-inline" style="justify-content: flex-end;">
+        <button class="btn-outline" id="closeSettingsBtn">とじる</button>
+        <button class="btn-primary" id="saveSettingsBtn">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---- 定数・設定 ----
+    const DEFAULT_MODEL = "gemini-2.5-flash-image";
+    const STORAGE_KEY_API = "enikki_gemini_api_key";
+    const STORAGE_KEY_MODEL = "enikki_gemini_model";
+
+    // ---- IndexedDB セットアップ ----
+    const DB_NAME = "EnikkiAppDB";
+    const DB_VERSION = 1;
+    let db = null;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains("characters")) {
+            database.createObjectStore("characters", { keyPath: "id", autoIncrement: true });
+          }
+          if (!database.objectStoreNames.contains("diaries")) {
+            database.createObjectStore("diaries", { keyPath: "id", autoIncrement: true });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function addItem(storeName, item) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        const req = tx.objectStore(storeName).add(item);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function deleteItem(storeName, id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        const req = tx.objectStore(storeName).delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // ---- 状態 ----
+    let selectedCharIds = new Set();
+    let charactersCache = [];
+    let currentAiImageDataUrl = null; // Geminiで生成されたイラスト
+
+    // ---- DOM参照 ----
+    const diaryDateEl = document.getElementById("diaryDate");
+    const diaryWeatherEl = document.getElementById("diaryWeather");
+    const diaryTitleEl = document.getElementById("diaryTitle");
+    const diaryTextEl = document.getElementById("diaryText");
+    const canvas = document.getElementById("previewCanvas");
+    const ctx = canvas.getContext("2d");
+    const actionStatusEl = document.getElementById("actionStatus");
+    const aiLoadingOverlay = document.getElementById("aiLoadingOverlay");
+    const aiGenerateBtn = document.getElementById("aiGenerateBtn");
+    const clearAiImgBtn = document.getElementById("clearAiImgBtn");
+
+    diaryDateEl.valueAsDate = new Date();
+
+    function setStatus(msg, type = "") {
+      actionStatusEl.textContent = msg;
+      actionStatusEl.className = "status-msg" + (type ? " " + type : "");
+    }
+
+    // ---- タブ切り替え ----
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["create", "album", "chars"].forEach((t) => {
+          document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== target);
+        });
+        if (target === "album") renderAlbum();
+        if (target === "chars" || target === "create") renderCharacters();
+      });
+    });
+
+    // ---- 音声入力 (Web Speech API) ----
+    const micBtn = document.getElementById("micBtn");
+    const micStatus = document.getElementById("micStatus");
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = "ja-JP";
+      recognition.interimResults = false;
+      recognition.continuous = true;
+
+      recognition.onstart = () => {
+        isListening = true;
+        micBtn.classList.add("listening");
+        micBtn.textContent = "⏹️ 入力をとめる";
+        micStatus.textContent = "きいています... 話し終わったらボタンを押してね";
+      };
+
+      recognition.onresult = (event) => {
+        let added = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            added += event.results[i][0].transcript;
+          }
+        }
+        if (added) {
+          diaryTextEl.value = (diaryTextEl.value ? diaryTextEl.value + " " : "") + added;
+          drawDiaryCanvas();
+        }
+      };
+
+      recognition.onerror = (e) => {
+        micStatus.textContent = "マイクエラー: " + e.error;
+        stopListening();
+      };
+
+      recognition.onend = () => {
+        stopListening();
+      };
+    } else {
+      micBtn.disabled = true;
+      micStatus.textContent = "このブラウザは音声入力に対応していません（Chrome / Edgeをおすすめします）";
+    }
+
+    function stopListening() {
+      isListening = false;
+      micBtn.classList.remove("listening");
+      micBtn.textContent = "🎤 声で入力する";
+      if (micStatus.textContent.includes("きいています")) {
+        micStatus.textContent = "入力が完了しました！";
+      }
+    }
+
+    micBtn.addEventListener("click", () => {
+      if (!recognition) return;
+      if (isListening) {
+        recognition.stop();
+      } else {
+        recognition.start();
+      }
+    });
+
+    // ---- キャラクター登録・表示 ----
+    document.getElementById("addCharBtn").addEventListener("click", async () => {
+      const name = document.getElementById("charNameInput").value.trim();
+      const fileInput = document.getElementById("charFileInput");
+      const status = document.getElementById("charStatus");
+
+      if (!name || !fileInput.files.length) {
+        status.textContent = "なまえと画像の両方をいれてね。";
+        return;
+      }
+
+      const file = fileInput.files[0];
+      const reader = new FileReader();
+      reader.onload = async () => {
+        await addItem("characters", { name, dataUrl: reader.result });
+        document.getElementById("charNameInput").value = "";
+        fileInput.value = "";
+        status.textContent = `「${name}」を登録しました！`;
+        await renderCharacters();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    async function renderCharacters() {
+      charactersCache = await getAll("characters");
+      const selectGrid = document.getElementById("selectCharGrid");
+      const manageGrid = document.getElementById("manageCharGrid");
+      const noCharHint = document.getElementById("noCharHint");
+
+      selectGrid.innerHTML = "";
+      manageGrid.innerHTML = "";
+      noCharHint.classList.toggle("hidden", charactersCache.length > 0);
+
+      charactersCache.forEach((char) => {
+        const selEl = document.createElement("div");
+        selEl.className = "char-item" + (selectedCharIds.has(char.id) ? " selected" : "");
+        selEl.innerHTML = `<img src="${char.dataUrl}" alt="${char.name}"><div class="char-name">${char.name}</div>`;
+        selEl.addEventListener("click", () => {
+          if (selectedCharIds.has(char.id)) {
+            selectedCharIds.delete(char.id);
+          } else {
+            selectedCharIds.add(char.id);
+          }
+          renderCharacters();
+          drawDiaryCanvas();
+        });
+        selectGrid.appendChild(selEl);
+
+        const manEl = document.createElement("div");
+        manEl.className = "char-item";
+        manEl.innerHTML = `
+          <button class="delete-char" title="削除">×</button>
+          <img src="${char.dataUrl}" alt="${char.name}">
+          <div class="char-name">${char.name}</div>
+        `;
+        manEl.querySelector(".delete-char").addEventListener("click", async (e) => {
+          e.stopPropagation();
+          if (confirm(`「${char.name}」を削除しますか？`)) {
+            selectedCharIds.delete(char.id);
+            await deleteItem("characters", char.id);
+            await renderCharacters();
+            drawDiaryCanvas();
+          }
+        });
+        manageGrid.appendChild(manEl);
+      });
+    }
+
+    // ---- Gemini API でイラスト生成 ----
+    function dataUrlToInlineData(dataUrl) {
+      const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+      if (!match) return null;
+      return {
+        mimeType: match[1],
+        data: match[2]
+      };
+    }
+
+    async function generateIllustrationWithGemini() {
+      const apiKey = (localStorage.getItem(STORAGE_KEY_API) || "").trim();
+      const model = (localStorage.getItem(STORAGE_KEY_MODEL) || DEFAULT_MODEL).trim();
+
+      if (!apiKey) {
+        setStatus("右上の「⚙️ せってい」からGemini APIキーを登録してね。", "error");
+        document.getElementById("settingsModal").classList.remove("hidden");
+        return;
+      }
+
+      const text = diaryTextEl.value.trim();
+      if (!text) {
+        setStatus("まず「今日あったこと」を話しかけるか入力してね。", "error");
+        return;
+      }
+
+      const weather = diaryWeatherEl.value || "";
+      const title = diaryTitleEl.value.trim() || "きょうの えにっき";
+      const chosenChars = charactersCache.filter((c) => selectedCharIds.has(c.id));
+
+      // プロンプト組み立て
+      const parts = [];
+      let charDesc = "";
+      if (chosenChars.length > 0) {
+        charDesc = "登場するキャラクターの参照画像を添付します。顔立ち・髪型・服装・雰囲気の特徴を活かして描いてください：\n";
+        chosenChars.forEach((c, idx) => {
+          charDesc += `・画像${idx + 1}: ${c.name}\n`;
+        });
+      }
+
+      const prompt = [
+        "日本の小学生の絵日記に載せる、温かくてやさしい水彩画・色鉛筆風のイラストを1枚描いてください。",
+        "画像の中に文字（タイトルやセリフ、日付など）は入れないでください。",
+        `タイトルの雰囲気: ${title}`,
+        `天気: ${weather}`,
+        `描いてほしい出来事:\n${text}`,
+        charDesc
+      ].filter(Boolean).join("\n\n");
+
+      parts.push({ text: prompt });
+
+      // 選択されたキャラクター画像を添付
+      for (const c of chosenChars) {
+        const inlineData = dataUrlToInlineData(c.dataUrl);
+        if (inlineData) {
+          parts.push({ inlineData });
+        }
+      }
+
+      aiLoadingOverlay.classList.remove("hidden");
+      aiGenerateBtn.disabled = true;
+      setStatus("AIがイラストをかいています...");
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: {
+              responseModalities: ["IMAGE", "TEXT"]
+            }
+          })
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+
+        const data = await res.json();
+        const candidateParts = data?.candidates?.[0]?.content?.parts || [];
+        const imgPart = candidateParts.find((p) => p.inlineData && p.inlineData.data);
+
+        if (!imgPart) {
+          throw new Error("レスポンスに画像が含まれていませんでした。モデル名やプロンプトを確認してください。");
+        }
+
+        const mime = imgPart.inlineData.mimeType || "image/png";
+        currentAiImageDataUrl = `data:${mime};base64,${imgPart.inlineData.data}`;
+        clearAiImgBtn.classList.remove("hidden");
+
+        await drawDiaryCanvas();
+        setStatus("AIの絵ができたよ！「💾 保存する」でのこせるよ。", "ok");
+      } catch (err) {
+        console.error(err);
+        setStatus("絵の作成に失敗しました：" + err.message, "error");
+      } finally {
+        aiLoadingOverlay.classList.add("hidden");
+        aiGenerateBtn.disabled = false;
+      }
+    }
+
+    aiGenerateBtn.addEventListener("click", generateIllustrationWithGemini);
+
+    clearAiImgBtn.addEventListener("click", async () => {
+      currentAiImageDataUrl = null;
+      clearAiImgBtn.classList.add("hidden");
+      await drawDiaryCanvas();
+      setStatus("絵をリセットしました。");
+    });
+
+    // ---- 絵日記キャンバス描画 ----
+    function loadImage(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function drawDiaryCanvas() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const dateStr = diaryDateEl.value || "";
+      const weather = diaryWeatherEl.value || "";
+      const title = diaryTitleEl.value.trim() || "きょうの えにっき";
+      const text = diaryTextEl.value.trim() || "ここにおはなしがはいります。";
+
+      // 背景
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      if (weather.includes("あめ")) {
+        grad.addColorStop(0, "#d6eaf8");
+        grad.addColorStop(1, "#f4f6f7");
+      } else if (weather.includes("くもり")) {
+        grad.addColorStop(0, "#eaecee");
+        grad.addColorStop(1, "#fffaf0");
+      } else {
+        grad.addColorStop(0, "#fff2cc");
+        grad.addColorStop(1, "#ffe5d9");
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // ヘッダー帯
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.fillRect(20, 16, w - 40, 44);
+      ctx.strokeStyle = "#ff9f43";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(20, 16, w - 40, 44);
+
+      ctx.fillStyle = "#2d3436";
+      ctx.font = "bold 19px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`${dateStr} ${weather}`, 34, 45);
+
+      // タイトル
+      ctx.textAlign = "center";
+      ctx.font = "bold 23px sans-serif";
+      ctx.fillStyle = "#e67e22";
+      ctx.fillText(title, w / 2, 92);
+
+      // イラスト枠
+      const frameX = 24;
+      const frameY = 108;
+      const frameW = w - 48;
+      const frameH = 290;
+
+      ctx.fillStyle = "#fffaf2";
+      ctx.fillRect(frameX, frameY, frameW, frameH);
+
+      if (currentAiImageDataUrl) {
+        const aiImg = await loadImage(currentAiImageDataUrl);
+        if (aiImg) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(frameX, frameY, frameW, frameH);
+          ctx.clip();
+          // アスペクト比を維持して中央トリミング（cover）
+          const scale = Math.max(frameW / aiImg.width, frameH / aiImg.height);
+          const drawW = aiImg.width * scale;
+          const drawH = aiImg.height * scale;
+          const dx = frameX + (frameW - drawW) / 2;
+          const dy = frameY + (frameH - drawH) / 2;
+          ctx.drawImage(aiImg, dx, dy, drawW, drawH);
+          ctx.restore();
+        }
+      } else {
+        // AI画像がない場合は登録キャラを並べて表示
+        const chosen = charactersCache.filter((c) => selectedCharIds.has(c.id));
+        const areaY = frameY + frameH / 2 - 10;
+        if (chosen.length > 0) {
+          const size = chosen.length > 3 ? 96 : 116;
+          const spacing = 22;
+          const totalW = chosen.length * size + (chosen.length - 1) * spacing;
+          let startX = (w - totalW) / 2;
+
+          for (const char of chosen) {
+            const img = await loadImage(char.dataUrl);
+            const cx = startX + size / 2;
+            const cy = areaY;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
+            ctx.closePath();
+            ctx.fillStyle = "#fff";
+            ctx.fill();
+            ctx.clip();
+            if (img) ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size);
+            ctx.restore();
+
+            ctx.strokeStyle = "#ff9f43";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = "#2d3436";
+            ctx.font = "bold 16px sans-serif";
+            ctx.fillText(char.name, cx, cy + size / 2 + 22);
+
+            startX += size + spacing;
+          }
+        } else {
+          ctx.fillStyle = "#b2bec3";
+          ctx.font = "bold 18px sans-serif";
+          ctx.fillText("（✨ AIで絵をかく ボタンを押してね）", w / 2, areaY + 10);
+        }
+      }
+
+      ctx.strokeStyle = "#ff9f43";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(frameX, frameY, frameW, frameH);
+
+      // 下部 文章ボックス
+      const boxY = 412;
+      const boxH = 132;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+      ctx.fillRect(24, boxY, w - 48, boxH);
+      ctx.strokeStyle = "#feca57";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(24, boxY, w - 48, boxH);
+
+      // 折り返し描画
+      ctx.fillStyle = "#2d3436";
+      ctx.font = "18px sans-serif";
+      ctx.textAlign = "left";
+      const maxWidth = w - 84;
+      const lineHeight = 28;
+      let x = 42;
+      let y = boxY + 36;
+      let line = "";
+
+      for (const ch of text) {
+        if (ch === "\n") {
+          ctx.fillText(line, x, y);
+          line = "";
+          y += lineHeight;
+          continue;
+        }
+        const testLine = line + ch;
+        if (ctx.measureText(testLine).width > maxWidth) {
+          ctx.fillText(line, x, y);
+          line = ch;
+          y += lineHeight;
+          if (y > boxY + boxH - 14) break;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line && y <= boxY + boxH - 14) {
+        ctx.fillText(line, x, y);
+      }
+    }
+
+    document.getElementById("previewBtn").addEventListener("click", async () => {
+      await drawDiaryCanvas();
+      setStatus("プレビューを更新しました。");
+    });
+
+    [diaryDateEl, diaryWeatherEl, diaryTitleEl, diaryTextEl].forEach((el) => {
+      el.addEventListener("input", () => drawDiaryCanvas());
+    });
+
+    // ---- 保存 ----
+    document.getElementById("saveBtn").addEventListener("click", async () => {
+      await drawDiaryCanvas();
+      const entry = {
+        date: diaryDateEl.value,
+        weather: diaryWeatherEl.value,
+        title: diaryTitleEl.value.trim() || "きょうの えにっき",
+        text: diaryTextEl.value.trim(),
+        imageDataUrl: canvas.toDataURL("image/png"),
+        createdAt: new Date().toISOString()
+      };
+      await addItem("diaries", entry);
+      setStatus("「みんなの絵日記」に保存しました！", "ok");
+    });
+
+    // ---- ダウンロード ----
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = `enikki_${diaryDateEl.value || "today"}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    // ---- アルバム表示 ----
+    async function renderAlbum() {
+      const list = document.getElementById("diaryList");
+      const emptyMsg = document.getElementById("emptyAlbumMsg");
+      const diaries = (await getAll("diaries")).sort((a, b) =>
+        (b.createdAt || "").localeCompare(a.createdAt || "")
+      );
+
+      list.innerHTML = "";
+      emptyMsg.classList.toggle("hidden", diaries.length > 0);
+
+      diaries.forEach((d) => {
+        const card = document.createElement("div");
+        card.className = "diary-card";
+        card.innerHTML = `
+          <img src="${d.imageDataUrl}" alt="${d.title}" />
+          <div class="diary-card-body">
+            <div>
+              <div class="diary-meta">${d.date} / ${d.weather}</div>
+              <div style="font-weight:bold; margin-bottom:4px;">${d.title}</div>
+              <div class="diary-text">${d.text}</div>
+            </div>
+            <div class="row-inline" style="justify-content:flex-end; margin-bottom:0;">
+              <button class="btn-danger" style="padding:6px 10px; font-size:0.8rem;">けす</button>
+            </div>
+          </div>
+        `;
+        card.querySelector("button").addEventListener("click", async () => {
+          if (confirm("この絵日記をけしますか？")) {
+            await deleteItem("diaries", d.id);
+            renderAlbum();
+          }
+        });
+        list.appendChild(card);
+      });
+    }
+
+    // ---- 設定モーダル ----
+    const settingsModal = document.getElementById("settingsModal");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const modelNameInput = document.getElementById("modelNameInput");
+
+    document.getElementById("openSettingsBtn").addEventListener("click", () => {
+      apiKeyInput.value = localStorage.getItem(STORAGE_KEY_API) || "";
+      modelNameInput.value = localStorage.getItem(STORAGE_KEY_MODEL) || DEFAULT_MODEL;
+      settingsModal.classList.remove("hidden");
+    });
+
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+      settingsModal.classList.add("hidden");
+    });
+
+    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+      localStorage.setItem(STORAGE_KEY_API, apiKeyInput.value.trim());
+      localStorage.setItem(STORAGE_KEY_MODEL, modelNameInput.value.trim() || DEFAULT_MODEL);
+      settingsModal.classList.add("hidden");
+      setStatus("せっていを保存しました。", "ok");
+    });
+
+    // ---- 起動 ----
+    (async () => {
+      await openDB();
+      await renderCharacters();
+      await drawDiaryCanvas();
+    })();
+  </script>
+</body>
+</html>
