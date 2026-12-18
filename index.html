@@ -191,6 +191,14 @@
           <img src="assets/haruya.webp" alt="晴也くん">
           <input type="checkbox" value="haruya"> 晴也くん
         </label>
+        <label class="char" data-char="yuya">
+          <img src="assets/yuya.webp" alt="佑也さん">
+          <input type="checkbox" value="yuya"> 佑也さん
+        </label>
+        <label class="char" data-char="sachie">
+          <img src="assets/sachie.webp" alt="幸恵さん">
+          <input type="checkbox" value="sachie"> 幸恵さん
+        </label>
       </div>
 
       <h3>絵日記の画像</h3>
@@ -200,6 +208,8 @@
       </div>
       <div id="image-status"></div>
       <button class="btn orange" id="generate-btn" type="button">🎨 AIで画像を作る</button>
+      <button class="btn sub" id="upload-btn" type="button">📷 画像をアップロードする</button>
+      <input type="file" id="upload-file" accept="image/*" class="hidden">
       <button class="btn sub hidden" id="regenerate-btn" type="button">もう一度作る</button>
 
       <div id="save-status"></div>
@@ -219,6 +229,19 @@
   <!-- 日記詳細 -->
   <section id="view-detail" class="hidden">
     <div class="card" id="detail-card"></div>
+    <div class="card">
+      <button class="btn sub" id="detail-prev" type="button">← 前の日記</button>
+      <button class="btn sub" id="detail-next" type="button">次の日記 →</button>
+      <button class="btn sub" id="detail-back" type="button">アルバムに戻る</button>
+    </div>
+    <div class="card">
+      <h2>📷 絵日記の画像</h2>
+      <p class="muted">Geminiなどで作った画像を、この日記に付けられます。</p>
+      <div id="detail-image-status"></div>
+      <button class="btn sub" id="detail-upload-btn" type="button">画像をアップロードする</button>
+      <button class="btn sub" id="detail-delete-btn" type="button">🗑️ この日記を削除する</button>
+      <input type="file" id="detail-upload-file" accept="image/*" class="hidden">
+    </div>
     <div class="card">
       <h2>💬 お返事</h2>
       <div id="reply-list"></div>
@@ -274,7 +297,7 @@ var SUPPORT_QUESTIONS = [
 ];
 
 var WRITERS = { nobu: "Nobuさん", haruya: "晴也くん" };
-var CHAR_NAMES = { shizuku: "しずく2号", nobu: "Nobuさん", haruya: "晴也くん" };
+var CHAR_NAMES = { shizuku: "しずく2号", nobu: "Nobuさん", haruya: "晴也くん", yuya: "佑也さん", sachie: "幸恵さん" };
 var LS = { gasUrl: "haruDiary.gasUrl", passcode: "haruDiary.passcode",
            writer: "haruDiary.writer", demo: "haruDiary.demoData" };
 
@@ -353,7 +376,7 @@ function demoApi(action, payload){
         else if (action === "saveDiary"){
           var d = Object.assign({}, payload.diary, {
             id: "demo-" + Date.now(), createdAt: new Date().toISOString(),
-            imageId: "", imageUrl: ""
+            imageUrl: payload.diary.imageUrl || ""
           });
           data.diaries.unshift(d); demoSave(data);
           resolve({ok:true, diary:d});
@@ -364,6 +387,20 @@ function demoApi(action, payload){
           });
           data.replies.push(r); demoSave(data);
           resolve({ok:true, reply:r});
+        }
+        else if (action === "uploadImage"){
+          resolve({ok:true, imageId:"demo-img", imageUrl:payload.image.dataUrl,
+                   imageDataUrl:payload.image.dataUrl});
+        }
+        else if (action === "setDiaryImage"){
+          var dd = data.diaries.filter(function(x){return x.id===payload.diaryId;})[0];
+          if (dd){ dd.imageId = payload.imageId; dd.imageUrl = payload.imageUrl; demoSave(data); }
+          resolve({ok:true});
+        }
+        else if (action === "deleteDiary"){
+          data.diaries = data.diaries.filter(function(x){return x.id!==payload.diaryId;});
+          data.replies = data.replies.filter(function(x){return x.diaryId!==payload.diaryId;});
+          demoSave(data); resolve({ok:true});
         }
         else if (action === "generateImage"){
           reject(new Error("AI画像生成はGAS設定後に使えます。設定画面からGASのURLと合言葉を入れてください。"));
@@ -512,6 +549,70 @@ function generateImage(){
   });
 }
 
+/* ---------- 画像アップロード（Geminiなどで作った画像用） ---------- */
+function fileToResizedDataUrl(file){
+  return new Promise(function(resolve, reject){
+    var reader = new FileReader();
+    reader.onerror = function(){ reject(new Error("画像を読み込めませんでした。")); };
+    reader.onload = function(){
+      var img = new Image();
+      img.onerror = function(){ reject(new Error("画像を開けませんでした。")); };
+      img.onload = function(){
+        var max = 1600;
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function uploadImageFile(file, status){
+  if (!file) return Promise.reject(new Error("画像が選ばれていません。"));
+  status.innerHTML = '<div class="ok"><span class="spinner"></span>画像を送っています…</div>';
+  return fileToResizedDataUrl(file).then(function(dataUrl){
+    return callApi("uploadImage", { image: {
+      dataUrl: dataUrl, mimeType: "image/jpeg"
+    }});
+  });
+}
+function onUploadChosen(file){
+  var status = $("image-status");
+  uploadImageFile(file, status).then(function(json){
+    state.generatedImage = { imageId: json.imageId, imageUrl: json.imageUrl };
+    var img = $("generated-img");
+    img.src = json.imageDataUrl || json.imageUrl;
+    img.classList.remove("hidden");
+    $("image-placeholder").classList.add("hidden");
+    $("regenerate-btn").classList.add("hidden");
+    showOk(status, "画像を付けました。このまま日記を保存してください。");
+  }).catch(function(err){
+    showError(status, "アップロードに失敗しました。\n" + err.message);
+  });
+}
+function onDetailUploadChosen(file){
+  var status = $("detail-image-status");
+  uploadImageFile(file, status).then(function(json){
+    return callApi("setDiaryImage", {
+      diaryId: state.currentDiaryId,
+      imageId: json.imageId, imageUrl: json.imageUrl
+    }).then(function(){ return json; });
+  }).then(function(json){
+    var d = state.diaries.filter(function(x){
+      return x.id === state.currentDiaryId;
+    })[0];
+    if (d){ d.imageId = json.imageId; d.imageUrl = json.imageUrl; }
+    showOk(status, "画像を付けました。");
+    openDetail(state.currentDiaryId);
+  }).catch(function(err){
+    showError(status, "アップロードに失敗しました。\n" + err.message);
+  });
+}
+
 /* ---------- 保存 ---------- */
 function saveDiary(){
   var draft = diaryDraft();
@@ -522,7 +623,8 @@ function saveDiary(){
   btn.disabled = true;
   status.innerHTML = '<div class="ok"><span class="spinner"></span>保存しています…</div>';
   var payload = { diary: Object.assign({}, draft, {
-    imageId: state.generatedImage ? state.generatedImage.imageId : ""
+    imageId: state.generatedImage ? state.generatedImage.imageId : "",
+    imageUrl: state.generatedImage ? state.generatedImage.imageUrl : ""
   })};
   callApi("saveDiary", payload).then(function(){
     showOk(status, "保存しました。アルバムで見られます。");
@@ -593,6 +695,7 @@ function openDetail(id){
       : "") +
     '<div class="body-text">' + esc(d.body) + "</div>";
   renderReplies();
+  updateDetailNav();
   showView("detail");
 }
 function renderReplies(){
@@ -627,6 +730,40 @@ function sendReply(){
   }).catch(function(err){
     showError(status, "お返事の送信に失敗しました。\n" + err.message);
   }).finally(function(){ btn.disabled = false; });
+}
+
+function moveDetail(delta){
+  var idx = state.diaries.findIndex(function(x){
+    return x.id === state.currentDiaryId;
+  });
+  var next = state.diaries[idx + delta];
+  if (next) openDetail(next.id);
+}
+function updateDetailNav(){
+  var idx = state.diaries.findIndex(function(x){
+    return x.id === state.currentDiaryId;
+  });
+  // 一覧は新しい順。前の日記=1つ古い=次の要素、次の日記=1つ新しい=前の要素
+  $("detail-prev").disabled = idx < 0 || idx >= state.diaries.length - 1;
+  $("detail-next").disabled = idx <= 0;
+}
+function deleteCurrentDiary(){
+  var d = state.diaries.filter(function(x){
+    return x.id === state.currentDiaryId;
+  })[0];
+  if (!d) return;
+  if (!window.confirm("「" + d.title + "」を削除しますか？\nお返事も一緒に消えます。元に戻せません。")) return;
+  var status = $("detail-image-status");
+  status.innerHTML = '<div class="ok"><span class="spinner"></span>削除しています…</div>';
+  callApi("deleteDiary", { diaryId: d.id }).then(function(){
+    state.diaries = state.diaries.filter(function(x){ return x.id !== d.id; });
+    state.replies = (state.replies || []).filter(function(r){
+      return r.diaryId !== d.id;
+    });
+    showView("album");
+  }).catch(function(err){
+    showError(status, "削除に失敗しました。\n" + err.message);
+  });
 }
 
 /* ---------- 設定 ---------- */
@@ -685,6 +822,20 @@ document.addEventListener("DOMContentLoaded", function(){
     });
   });
   $("generate-btn").addEventListener("click", generateImage);
+  $("upload-btn").addEventListener("click", function(){ $("upload-file").click(); });
+  $("upload-file").addEventListener("change", function(e){
+    onUploadChosen(e.target.files[0]); e.target.value = "";
+  });
+  $("detail-upload-btn").addEventListener("click", function(){
+    $("detail-upload-file").click();
+  });
+  $("detail-delete-btn").addEventListener("click", deleteCurrentDiary);
+  $("detail-prev").addEventListener("click", function(){ moveDetail(1); });
+  $("detail-next").addEventListener("click", function(){ moveDetail(-1); });
+  $("detail-back").addEventListener("click", function(){ showView("album"); });
+  $("detail-upload-file").addEventListener("change", function(e){
+    onDetailUploadChosen(e.target.files[0]); e.target.value = "";
+  });
   $("regenerate-btn").addEventListener("click", generateImage);
   $("save-btn").addEventListener("click", saveDiary);
   $("reply-send").addEventListener("click", sendReply);
