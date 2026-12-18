@@ -226,6 +226,7 @@
       <p class="muted">Geminiなどで作った画像を、この日記に付けられます。</p>
       <div id="detail-image-status"></div>
       <button class="btn sub" id="detail-upload-btn" type="button">画像をアップロードする</button>
+      <button class="btn sub" id="detail-delete-btn" type="button">🗑️ この日記を削除する</button>
       <input type="file" id="detail-upload-file" accept="image/*" class="hidden">
     </div>
     <div class="card">
@@ -382,6 +383,11 @@ function demoApi(action, payload){
           var dd = data.diaries.filter(function(x){return x.id===payload.diaryId;})[0];
           if (dd){ dd.imageId = payload.imageId; dd.imageUrl = payload.imageUrl; demoSave(data); }
           resolve({ok:true});
+        }
+        else if (action === "deleteDiary"){
+          data.diaries = data.diaries.filter(function(x){return x.id!==payload.diaryId;});
+          data.replies = data.replies.filter(function(x){return x.diaryId!==payload.diaryId;});
+          demoSave(data); resolve({ok:true});
         }
         else if (action === "generateImage"){
           reject(new Error("AI画像生成はGAS設定後に使えます。設定画面からGASのURLと合言葉を入れてください。"));
@@ -712,6 +718,25 @@ function sendReply(){
   }).finally(function(){ btn.disabled = false; });
 }
 
+function deleteCurrentDiary(){
+  var d = state.diaries.filter(function(x){
+    return x.id === state.currentDiaryId;
+  })[0];
+  if (!d) return;
+  if (!window.confirm("「" + d.title + "」を削除しますか？\nお返事も一緒に消えます。元に戻せません。")) return;
+  var status = $("detail-image-status");
+  status.innerHTML = '<div class="ok"><span class="spinner"></span>削除しています…</div>';
+  callApi("deleteDiary", { diaryId: d.id }).then(function(){
+    state.diaries = state.diaries.filter(function(x){ return x.id !== d.id; });
+    state.replies = (state.replies || []).filter(function(r){
+      return r.diaryId !== d.id;
+    });
+    showView("album");
+  }).catch(function(err){
+    showError(status, "削除に失敗しました。\n" + err.message);
+  });
+}
+
 /* ---------- 設定 ---------- */
 function loadSettingsForm(){
   $("s-gas-url").value = gasUrl();
@@ -775,6 +800,7 @@ document.addEventListener("DOMContentLoaded", function(){
   $("detail-upload-btn").addEventListener("click", function(){
     $("detail-upload-file").click();
   });
+  $("detail-delete-btn").addEventListener("click", deleteCurrentDiary);
   $("detail-upload-file").addEventListener("change", function(e){
     onDetailUploadChosen(e.target.files[0]); e.target.value = "";
   });
