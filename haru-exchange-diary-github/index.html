@@ -200,6 +200,8 @@
       </div>
       <div id="image-status"></div>
       <button class="btn orange" id="generate-btn" type="button">🎨 AIで画像を作る</button>
+      <button class="btn sub" id="upload-btn" type="button">📷 画像をアップロードする</button>
+      <input type="file" id="upload-file" accept="image/*" class="hidden">
       <button class="btn sub hidden" id="regenerate-btn" type="button">もう一度作る</button>
 
       <div id="save-status"></div>
@@ -219,6 +221,13 @@
   <!-- 日記詳細 -->
   <section id="view-detail" class="hidden">
     <div class="card" id="detail-card"></div>
+    <div class="card">
+      <h2>📷 絵日記の画像</h2>
+      <p class="muted">Geminiなどで作った画像を、この日記に付けられます。</p>
+      <div id="detail-image-status"></div>
+      <button class="btn sub" id="detail-upload-btn" type="button">画像をアップロードする</button>
+      <input type="file" id="detail-upload-file" accept="image/*" class="hidden">
+    </div>
     <div class="card">
       <h2>💬 お返事</h2>
       <div id="reply-list"></div>
@@ -353,7 +362,7 @@ function demoApi(action, payload){
         else if (action === "saveDiary"){
           var d = Object.assign({}, payload.diary, {
             id: "demo-" + Date.now(), createdAt: new Date().toISOString(),
-            imageId: "", imageUrl: ""
+            imageUrl: payload.diary.imageUrl || ""
           });
           data.diaries.unshift(d); demoSave(data);
           resolve({ok:true, diary:d});
@@ -364,6 +373,15 @@ function demoApi(action, payload){
           });
           data.replies.push(r); demoSave(data);
           resolve({ok:true, reply:r});
+        }
+        else if (action === "uploadImage"){
+          resolve({ok:true, imageId:"demo-img", imageUrl:payload.image.dataUrl,
+                   imageDataUrl:payload.image.dataUrl});
+        }
+        else if (action === "setDiaryImage"){
+          var dd = data.diaries.filter(function(x){return x.id===payload.diaryId;})[0];
+          if (dd){ dd.imageId = payload.imageId; dd.imageUrl = payload.imageUrl; demoSave(data); }
+          resolve({ok:true});
         }
         else if (action === "generateImage"){
           reject(new Error("AI画像生成はGAS設定後に使えます。設定画面からGASのURLと合言葉を入れてください。"));
@@ -512,6 +530,70 @@ function generateImage(){
   });
 }
 
+/* ---------- 画像アップロード（Geminiなどで作った画像用） ---------- */
+function fileToResizedDataUrl(file){
+  return new Promise(function(resolve, reject){
+    var reader = new FileReader();
+    reader.onerror = function(){ reject(new Error("画像を読み込めませんでした。")); };
+    reader.onload = function(){
+      var img = new Image();
+      img.onerror = function(){ reject(new Error("画像を開けませんでした。")); };
+      img.onload = function(){
+        var max = 1600;
+        var scale = Math.min(1, max / Math.max(img.width, img.height));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function uploadImageFile(file, status){
+  if (!file) return Promise.reject(new Error("画像が選ばれていません。"));
+  status.innerHTML = '<div class="ok"><span class="spinner"></span>画像を送っています…</div>';
+  return fileToResizedDataUrl(file).then(function(dataUrl){
+    return callApi("uploadImage", { image: {
+      dataUrl: dataUrl, mimeType: "image/jpeg"
+    }});
+  });
+}
+function onUploadChosen(file){
+  var status = $("image-status");
+  uploadImageFile(file, status).then(function(json){
+    state.generatedImage = { imageId: json.imageId, imageUrl: json.imageUrl };
+    var img = $("generated-img");
+    img.src = json.imageDataUrl || json.imageUrl;
+    img.classList.remove("hidden");
+    $("image-placeholder").classList.add("hidden");
+    $("regenerate-btn").classList.add("hidden");
+    showOk(status, "画像を付けました。このまま日記を保存してください。");
+  }).catch(function(err){
+    showError(status, "アップロードに失敗しました。\n" + err.message);
+  });
+}
+function onDetailUploadChosen(file){
+  var status = $("detail-image-status");
+  uploadImageFile(file, status).then(function(json){
+    return callApi("setDiaryImage", {
+      diaryId: state.currentDiaryId,
+      imageId: json.imageId, imageUrl: json.imageUrl
+    }).then(function(){ return json; });
+  }).then(function(json){
+    var d = state.diaries.filter(function(x){
+      return x.id === state.currentDiaryId;
+    })[0];
+    if (d){ d.imageId = json.imageId; d.imageUrl = json.imageUrl; }
+    showOk(status, "画像を付けました。");
+    openDetail(state.currentDiaryId);
+  }).catch(function(err){
+    showError(status, "アップロードに失敗しました。\n" + err.message);
+  });
+}
+
 /* ---------- 保存 ---------- */
 function saveDiary(){
   var draft = diaryDraft();
@@ -522,7 +604,8 @@ function saveDiary(){
   btn.disabled = true;
   status.innerHTML = '<div class="ok"><span class="spinner"></span>保存しています…</div>';
   var payload = { diary: Object.assign({}, draft, {
-    imageId: state.generatedImage ? state.generatedImage.imageId : ""
+    imageId: state.generatedImage ? state.generatedImage.imageId : "",
+    imageUrl: state.generatedImage ? state.generatedImage.imageUrl : ""
   })};
   callApi("saveDiary", payload).then(function(){
     showOk(status, "保存しました。アルバムで見られます。");
@@ -685,6 +768,16 @@ document.addEventListener("DOMContentLoaded", function(){
     });
   });
   $("generate-btn").addEventListener("click", generateImage);
+  $("upload-btn").addEventListener("click", function(){ $("upload-file").click(); });
+  $("upload-file").addEventListener("change", function(e){
+    onUploadChosen(e.target.files[0]); e.target.value = "";
+  });
+  $("detail-upload-btn").addEventListener("click", function(){
+    $("detail-upload-file").click();
+  });
+  $("detail-upload-file").addEventListener("change", function(e){
+    onDetailUploadChosen(e.target.files[0]); e.target.value = "";
+  });
   $("regenerate-btn").addEventListener("click", generateImage);
   $("save-btn").addEventListener("click", saveDiary);
   $("reply-send").addEventListener("click", sendReply);
