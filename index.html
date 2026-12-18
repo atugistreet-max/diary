@@ -1,1137 +1,705 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>はるの 絵日記メーカー</title>
-  <meta name="theme-color" content="#ff9f43" />
-  <style>
-    :root {
-      --bg: #fff9f0;
-      --card: #ffffff;
-      --primary: #ff9f43;
-      --primary-dark: #e67e22;
-      --accent: #48dbfb;
-      --text: #2d3436;
-      --muted: #636e72;
-      --border: #f1e5d3;
-      --danger: #ff6b6b;
-      --success: #1dd1a1;
-      --ai: #6c5ce7;
-      --ai-dark: #5649c0;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-    }
-
-    header {
-      background: linear-gradient(135deg, #ff9f43, #feca57);
-      color: #fff;
-      padding: 14px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-
-    header h1 {
-      margin: 0;
-      font-size: 1.35rem;
-      letter-spacing: 0.04em;
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    button {
-      font-family: inherit;
-      cursor: pointer;
-      border: none;
-      border-radius: 12px;
-      padding: 10px 16px;
-      font-size: 0.95rem;
-      font-weight: bold;
-      transition: transform 0.1s ease, opacity 0.2s ease;
-    }
-
-    button:active {
-      transform: scale(0.97);
-    }
-
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-    }
-    .btn-primary:hover {
-      background: var(--primary-dark);
-    }
-
-    .btn-ai {
-      background: var(--ai);
-      color: #fff;
-    }
-    .btn-ai:hover {
-      background: var(--ai-dark);
-    }
-
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.28);
-      color: #fff;
-    }
-
-    .btn-outline {
-      background: #fff;
-      color: var(--text);
-      border: 2px solid var(--border);
-    }
-
-    .btn-danger {
-      background: var(--danger);
-      color: #fff;
-    }
-
-    .btn-success {
-      background: var(--success);
-      color: #fff;
-    }
-
-    .btn-mic {
-      background: #ff6b6b;
-      color: #fff;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 10px 18px;
-    }
-    .btn-mic.listening {
-      animation: pulse 1.2s infinite;
-      background: #ee5253;
-    }
-
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.6); }
-      70% { box-shadow: 0 0 0 12px rgba(255, 107, 107, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0); }
-    }
-
-    main {
-      max-width: 980px;
-      margin: 20px auto;
-      padding: 0 16px 40px;
-    }
-
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 18px;
-      flex-wrap: wrap;
-    }
-
-    .tab-btn {
-      background: #fff;
-      color: var(--muted);
-      border: 2px solid var(--border);
-      padding: 10px 18px;
-      border-radius: 999px;
-    }
-    .tab-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-
-    .card {
-      background: var(--card);
-      border-radius: 18px;
-      padding: 20px;
-      border: 2px solid var(--border);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
-      margin-bottom: 20px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-    }
-
-    @media (max-width: 768px) {
-      .grid-2 {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    label {
-      display: block;
-      font-weight: bold;
-      margin-bottom: 6px;
-      font-size: 0.92rem;
-    }
-
-    input[type="text"],
-    input[type="date"],
-    input[type="password"],
-    select,
-    textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 2px solid var(--border);
-      font-family: inherit;
-      font-size: 1rem;
-      background: #fffdf9;
-    }
-
-    textarea {
-      min-height: 120px;
-      resize: vertical;
-    }
-
-    .row-inline {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
-    .diary-preview-box {
-      border: 4px solid #feca57;
-      border-radius: 16px;
-      background: #fff;
-      padding: 14px;
-      text-align: center;
-      position: relative;
-    }
-
-    canvas#previewCanvas {
-      width: 100%;
-      max-width: 520px;
-      height: auto;
-      border-radius: 10px;
-      border: 2px dashed #f1e5d3;
-      background: #fffaf2;
-    }
-
-    .loading-overlay {
-      position: absolute;
-      inset: 14px;
-      background: rgba(255, 255, 255, 0.88);
-      border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-weight: bold;
-      color: var(--ai);
-      gap: 10px;
-    }
-
-    .spinner {
-      width: 38px;
-      height: 38px;
-      border: 4px solid #e0dcff;
-      border-top-color: var(--ai);
-      border-radius: 50%;
-      animation: spin 0.9s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    .char-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-      gap: 12px;
-      margin-top: 12px;
-    }
-
-    .char-item {
-      border: 2px solid var(--border);
-      border-radius: 12px;
-      padding: 8px;
-      text-align: center;
-      background: #fffdf9;
-      position: relative;
-      cursor: pointer;
-    }
-
-    .char-item.selected {
-      border-color: var(--primary);
-      background: #fff3e0;
-    }
-
-    .char-item img {
-      width: 76px;
-      height: 76px;
-      object-fit: cover;
-      border-radius: 50%;
-      border: 2px solid #fff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-    }
-
-    .char-item .char-name {
-      font-size: 0.85rem;
-      font-weight: bold;
-      margin-top: 4px;
-    }
-
-    .char-item .delete-char {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      background: rgba(255, 107, 107, 0.9);
-      color: #fff;
-      border-radius: 50%;
-      width: 22px;
-      height: 22px;
-      padding: 0;
-      font-size: 0.75rem;
-      line-height: 22px;
-    }
-
-    .diary-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 16px;
-    }
-
-    .diary-card {
-      background: #fff;
-      border: 2px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .diary-card img {
-      width: 100%;
-      height: 170px;
-      object-fit: cover;
-      background: #fffaf2;
-    }
-
-    .diary-card-body {
-      padding: 12px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .diary-meta {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .diary-text {
-      font-size: 0.95rem;
-      margin-bottom: 10px;
-      white-space: pre-wrap;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    .status-msg {
-      font-size: 0.88rem;
-      color: var(--muted);
-      margin-top: 6px;
-    }
-
-    .status-msg.error {
-      color: #d63031;
-      font-weight: bold;
-    }
-
-    .status-msg.ok {
-      color: #00b894;
-      font-weight: bold;
-    }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 200;
-      padding: 16px;
-    }
-
-    .modal {
-      background: #fff;
-      border-radius: 16px;
-      padding: 20px;
-      max-width: 480px;
-      width: 100%;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>はるの交換絵日記</title>
+<style>
+  :root{
+    --mint:#2fbfa5; --mint-dark:#178a76; --orange:#f28c28;
+    --bg:#f2faf7; --card:#ffffff; --ink:#243b36; --muted:#6b827c;
+    --line:#d8eae4; --danger:#c0392b; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;
+       background:var(--bg);color:var(--ink);font-size:17px;line-height:1.6}
+  header{background:linear-gradient(135deg,var(--mint),#57d9c0);color:#fff;
+         padding:14px 16px;position:sticky;top:0;z-index:10;
+         display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  header h1{font-size:20px;margin:0;flex:1;min-width:160px}
+  nav{display:flex;gap:8px;flex-wrap:wrap}
+  nav button{background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.6);
+             border-radius:999px;padding:6px 14px;font-size:15px;cursor:pointer}
+  nav button.active{background:#fff;color:var(--mint-dark);font-weight:bold}
+  main{max-width:760px;margin:0 auto;padding:16px 14px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+        padding:18px;margin:0 0 16px;box-shadow:0 2px 8px rgba(23,138,118,.06)}
+  .hero{width:100%;border-radius:var(--radius);display:block}
+  h2{font-size:20px;margin:0 0 12px}
+  h3{font-size:17px;margin:18px 0 8px}
+  label{display:block;font-weight:bold;margin:14px 0 6px;font-size:15px}
+  input[type="text"],input[type="date"],input[type="password"],input[type="url"],
+  select,textarea{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;
+        font-size:17px;font-family:inherit;background:#fff;color:var(--ink)}
+  textarea{min-height:150px;resize:vertical;line-height:1.7}
+  textarea.small{min-height:80px}
+  .btn{display:inline-block;background:var(--mint);color:#fff;border:none;border-radius:999px;
+       padding:13px 26px;font-size:17px;font-weight:bold;cursor:pointer;margin:6px 6px 6px 0}
+  .btn:hover{background:var(--mint-dark)}
+  .btn:disabled{opacity:.5;cursor:wait}
+  .btn.sub{background:#fff;color:var(--mint-dark);border:2px solid var(--mint)}
+  .btn.orange{background:var(--orange)}
+  .btn.wide{display:block;width:100%;text-align:center;margin:10px 0}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:130px}
+  .writers{display:flex;gap:14px}
+  .writer{flex:1;background:#fff;border:3px solid var(--line);border-radius:var(--radius);
+          padding:12px 8px;text-align:center;cursor:pointer;font-size:18px;font-weight:bold}
+  .writer img{width:100%;max-width:150px;height:180px;object-fit:cover;object-position:top;
+              border-radius:12px;display:block;margin:0 auto 8px}
+  .writer.selected{border-color:var(--orange);background:#fff7ee}
+  .chars{display:flex;gap:10px;flex-wrap:wrap}
+  .char{flex:1;min-width:100px;border:2px solid var(--line);border-radius:14px;
+        padding:10px 6px;text-align:center;cursor:pointer;background:#fff}
+  .char img{width:100%;max-width:90px;height:110px;object-fit:cover;object-position:top;
+            border-radius:10px;display:block;margin:0 auto 6px}
+  .char.selected{border-color:var(--mint);background:#eafaf5}
+  .char input{width:20px;height:20px;vertical-align:middle}
+  .bubble{display:flex;gap:12px;align-items:flex-start}
+  .bubble img{width:64px;height:80px;object-fit:cover;object-position:top;border-radius:12px;flex:none}
+  .bubble .text{background:#eafaf5;border-radius:14px;padding:12px 14px;flex:1;font-size:18px}
+  .album{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+  .diary-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+              overflow:hidden;cursor:pointer;padding:0;text-align:left;font-family:inherit}
+  .diary-card img{width:100%;height:150px;object-fit:cover;display:block;background:#eafaf5}
+  .diary-card .meta{padding:10px 12px}
+  .diary-card .title{font-weight:bold;font-size:17px}
+  .muted{color:var(--muted);font-size:14px}
+  .badge{display:inline-block;background:#fff1de;color:#9a5a12;border-radius:999px;
+         padding:1px 10px;font-size:13px;font-weight:bold}
+  .notice{background:#fff8ec;border:1px solid #f3d9ae;border-radius:12px;padding:12px 14px;margin:0 0 16px}
+  .error{background:#fdecea;border:1px solid #f2b8b2;color:var(--danger);
+         border-radius:12px;padding:12px 14px;margin:12px 0;white-space:pre-wrap}
+  .ok{background:#eafaf5;border:1px solid #b6e6d8;border-radius:12px;padding:12px 14px;margin:12px 0}
+  .detail-img{width:100%;border-radius:var(--radius);display:block;margin:12px 0}
+  .body-text{white-space:pre-wrap;font-size:18px;line-height:1.8}
+  .reply{border-left:4px solid var(--mint);background:#f7fcfa;border-radius:0 12px 12px 0;
+         padding:10px 14px;margin:10px 0}
+  .hidden{display:none !important}
+  .spinner{display:inline-block;width:20px;height:20px;border:3px solid #b6e6d8;
+           border-top-color:var(--mint-dark);border-radius:50%;animation:spin 0.8s linear infinite;
+           vertical-align:-4px;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (max-width:520px){
+    body{font-size:16px}
+    .writer img{height:140px}
+    header h1{font-size:18px}
+  }
+</style>
 </head>
 <body>
-  <header>
-    <h1>📔 はるの 絵日記メーカー</h1>
-    <div class="header-actions">
-      <button class="btn-secondary" id="openSettingsBtn">⚙️ せってい</button>
-    </div>
-  </header>
-
-  <main>
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="create">✏️ 絵日記をかく</button>
-      <button class="tab-btn" data-tab="album">📚 みんなの絵日記</button>
-      <button class="tab-btn" data-tab="chars">👨‍👩‍👦 キャラクター登録</button>
-    </div>
-
-    <!-- 1. 作成タブ -->
-    <section id="tab-create">
-      <div class="grid-2">
-        <div class="card">
-          <div class="row-inline">
-            <div style="flex: 1; min-width: 140px;">
-              <label for="diaryDate">📅 日づけ</label>
-              <input type="date" id="diaryDate" />
-            </div>
-            <div style="flex: 1; min-width: 120px;">
-              <label for="diaryWeather">☀️ てんき</label>
-              <select id="diaryWeather">
-                <option value="☀️ はれ">☀️ はれ</option>
-                <option value="⛅ くもり">⛅ くもり</option>
-                <option value="☔ あめ">☔ あめ</option>
-                <option value="❄️ ゆき">❄️ ゆき</option>
-              </select>
-            </div>
-          </div>
-
-          <div style="margin-bottom: 12px;">
-            <label for="diaryTitle">🏷️ タイトル</label>
-            <input type="text" id="diaryTitle" placeholder="例：おじいちゃんとゲームしたよ！" />
-          </div>
-
-          <div style="margin-bottom: 10px;">
-            <label for="diaryText">💬 今日あったこと</label>
-            <div class="row-inline">
-              <button class="btn-mic" id="micBtn">🎤 声で入力する</button>
-              <span class="status-msg" id="micStatus">ボタンを押して話しかけてね</span>
-            </div>
-            <textarea id="diaryText" placeholder="ここに今日あったことを話しかけるか、入力してね。"></textarea>
-          </div>
-
-          <div style="margin-bottom: 14px;">
-            <label>🌟 出てくる人（クリックでえらぶ）</label>
-            <div class="char-grid" id="selectCharGrid"></div>
-            <p class="status-msg" id="noCharHint">※「キャラクター登録」タブから写真を登録するとここで選べます。</p>
-          </div>
-
-          <div class="row-inline">
-            <button class="btn-ai" id="aiGenerateBtn">✨ AIで絵をかく</button>
-            <button class="btn-outline" id="previewBtn">🖼️ プレビュー更新</button>
-            <button class="btn-success" id="saveBtn">💾 保存する</button>
-          </div>
-          <div class="status-msg" id="actionStatus"></div>
-        </div>
-
-        <div class="card">
-          <h3 style="margin-top: 0;">🖼️ できあがりプレビュー</h3>
-          <div class="diary-preview-box">
-            <canvas id="previewCanvas" width="640" height="560"></canvas>
-            <div class="loading-overlay hidden" id="aiLoadingOverlay">
-              <div class="spinner"></div>
-              <div>AIが絵をかいています...</div>
-            </div>
-          </div>
-          <div class="row-inline" style="justify-content: center; margin-top: 12px;">
-            <button class="btn-outline" id="downloadBtn">⬇️ 画像としてダウンロード</button>
-            <button class="btn-outline hidden" id="clearAiImgBtn">↩️ 絵をリセット</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. アルバムタブ -->
-    <section id="tab-album" class="hidden">
-      <div class="card">
-        <h3 style="margin-top: 0;">📚 保存した絵日記</h3>
-        <div class="diary-list" id="diaryList"></div>
-        <p class="status-msg" id="emptyAlbumMsg">まだ保存された絵日記はありません。</p>
-      </div>
-    </section>
-
-    <!-- 3. キャラクター登録タブ -->
-    <section id="tab-chars" class="hidden">
-      <div class="card">
-        <h3 style="margin-top: 0;">👨‍👩‍👦 キャラクター（本人・家族）を登録</h3>
-        <div class="row-inline">
-          <div style="flex: 1; min-width: 160px;">
-            <label for="charNameInput">なまえ</label>
-            <input type="text" id="charNameInput" placeholder="例：はる、おじいちゃん、ママ" />
-          </div>
-          <div style="flex: 1; min-width: 200px;">
-            <label for="charFileInput">しゃしん・イラスト</label>
-            <input type="file" id="charFileInput" accept="image/*" />
-          </div>
-        </div>
-        <button class="btn-primary" id="addCharBtn">➕ キャラクターを追加</button>
-        <div class="status-msg" id="charStatus"></div>
-        <hr style="border: none; border-top: 2px dashed var(--border); margin: 18px 0;" />
-        <h4>登録ずみのキャラクター</h4>
-        <div class="char-grid" id="manageCharGrid"></div>
-      </div>
-    </section>
-  </main>
-
-  <!-- 設定モーダル -->
-  <div class="modal-backdrop hidden" id="settingsModal">
-    <div class="modal">
-      <h3 style="margin-top: 0;">⚙️ アプリせってい（Gemini API）</h3>
-      <p style="font-size: 0.88rem; color: var(--muted);">
-        APIキーはこのパソコンのブラウザ内（localStorage）だけに保存されます。GitHubには公開されません。
-      </p>
-      <div style="margin-bottom: 12px;">
-        <label for="apiKeyInput">Gemini APIキー</label>
-        <input type="password" id="apiKeyInput" placeholder="AIza..." />
-      </div>
-      <div style="margin-bottom: 14px;">
-        <label for="modelNameInput">画像生成モデル名</label>
-        <input type="text" id="modelNameInput" placeholder="gemini-2.5-flash-image" />
-        <div class="status-msg">※ 既定値：<code>gemini-2.5-flash-image</code>（変更可能）</div>
-      </div>
-      <div class="row-inline" style="justify-content: flex-end;">
-        <button class="btn-outline" id="closeSettingsBtn">とじる</button>
-        <button class="btn-primary" id="saveSettingsBtn">保存する</button>
-      </div>
-    </div>
+<header>
+  <h1>📔 はるの交換絵日記</h1>
+  <nav>
+    <button id="nav-home" data-view="home">ホーム</button>
+    <button id="nav-write" data-view="write">日記を書く</button>
+    <button id="nav-album" data-view="album">アルバム</button>
+    <button id="nav-settings" data-view="settings">設定</button>
+  </nav>
+</header>
+<main>
+  <div id="demo-notice" class="notice hidden">
+    <strong>デモモードで動いています。</strong>
+    GASの設定がまだなので、日記はこのブラウザの中だけに保存されます。
+    AI画像生成はGAS設定後に使えます。設定は「設定」画面からどうぞ。
   </div>
-
-  <script>
-    // ---- 定数・設定 ----
-    const DEFAULT_MODEL = "gemini-2.5-flash-image";
-    const STORAGE_KEY_API = "enikki_gemini_api_key";
-    const STORAGE_KEY_MODEL = "enikki_gemini_model";
-
-    // ---- IndexedDB セットアップ ----
-    const DB_NAME = "EnikkiAppDB";
-    const DB_VERSION = 1;
-    let db = null;
-
-    function openDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, DB_VERSION);
-        req.onupgradeneeded = (e) => {
-          const database = e.target.result;
-          if (!database.objectStoreNames.contains("characters")) {
-            database.createObjectStore("characters", { keyPath: "id", autoIncrement: true });
-          }
-          if (!database.objectStoreNames.contains("diaries")) {
-            database.createObjectStore("diaries", { keyPath: "id", autoIncrement: true });
-          }
-        };
-        req.onsuccess = (e) => {
-          db = e.target.result;
-          resolve(db);
-        };
-        req.onerror = (e) => reject(e.target.error);
-      });
-    }
-
-    function getAll(storeName) {
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, "readonly");
-        const req = tx.objectStore(storeName).getAll();
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    function addItem(storeName, item) {
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, "readwrite");
-        const req = tx.objectStore(storeName).add(item);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    function deleteItem(storeName, id) {
-      return new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, "readwrite");
-        const req = tx.objectStore(storeName).delete(id);
-        req.onsuccess = () => resolve();
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    // ---- 状態 ----
-    let selectedCharIds = new Set();
-    let charactersCache = [];
-    let currentAiImageDataUrl = null; // Geminiで生成されたイラスト
-
-    // ---- DOM参照 ----
-    const diaryDateEl = document.getElementById("diaryDate");
-    const diaryWeatherEl = document.getElementById("diaryWeather");
-    const diaryTitleEl = document.getElementById("diaryTitle");
-    const diaryTextEl = document.getElementById("diaryText");
-    const canvas = document.getElementById("previewCanvas");
-    const ctx = canvas.getContext("2d");
-    const actionStatusEl = document.getElementById("actionStatus");
-    const aiLoadingOverlay = document.getElementById("aiLoadingOverlay");
-    const aiGenerateBtn = document.getElementById("aiGenerateBtn");
-    const clearAiImgBtn = document.getElementById("clearAiImgBtn");
-
-    diaryDateEl.valueAsDate = new Date();
-
-    function setStatus(msg, type = "") {
-      actionStatusEl.textContent = msg;
-      actionStatusEl.className = "status-msg" + (type ? " " + type : "");
-    }
-
-    // ---- タブ切り替え ----
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        const target = btn.dataset.tab;
-        ["create", "album", "chars"].forEach((t) => {
-          document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== target);
-        });
-        if (target === "album") renderAlbum();
-        if (target === "chars" || target === "create") renderCharacters();
-      });
-    });
-
-    // ---- 音声入力 (Web Speech API) ----
-    const micBtn = document.getElementById("micBtn");
-    const micStatus = document.getElementById("micStatus");
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-    let isListening = false;
-
-    if (SpeechRecognition) {
-      recognition = new SpeechRecognition();
-      recognition.lang = "ja-JP";
-      recognition.interimResults = false;
-      recognition.continuous = true;
-
-      recognition.onstart = () => {
-        isListening = true;
-        micBtn.classList.add("listening");
-        micBtn.textContent = "⏹️ 入力をとめる";
-        micStatus.textContent = "きいています... 話し終わったらボタンを押してね";
-      };
-
-      recognition.onresult = (event) => {
-        let added = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) {
-            added += event.results[i][0].transcript;
-          }
-        }
-        if (added) {
-          diaryTextEl.value = (diaryTextEl.value ? diaryTextEl.value + " " : "") + added;
-          drawDiaryCanvas();
-        }
-      };
-
-      recognition.onerror = (e) => {
-        micStatus.textContent = "マイクエラー: " + e.error;
-        stopListening();
-      };
-
-      recognition.onend = () => {
-        stopListening();
-      };
-    } else {
-      micBtn.disabled = true;
-      micStatus.textContent = "このブラウザは音声入力に対応していません（Chrome / Edgeをおすすめします）";
-    }
-
-    function stopListening() {
-      isListening = false;
-      micBtn.classList.remove("listening");
-      micBtn.textContent = "🎤 声で入力する";
-      if (micStatus.textContent.includes("きいています")) {
-        micStatus.textContent = "入力が完了しました！";
-      }
-    }
-
-    micBtn.addEventListener("click", () => {
-      if (!recognition) return;
-      if (isListening) {
-        recognition.stop();
-      } else {
-        recognition.start();
-      }
-    });
-
-    // ---- キャラクター登録・表示 ----
-    document.getElementById("addCharBtn").addEventListener("click", async () => {
-      const name = document.getElementById("charNameInput").value.trim();
-      const fileInput = document.getElementById("charFileInput");
-      const status = document.getElementById("charStatus");
-
-      if (!name || !fileInput.files.length) {
-        status.textContent = "なまえと画像の両方をいれてね。";
-        return;
-      }
-
-      const file = fileInput.files[0];
-      const reader = new FileReader();
-      reader.onload = async () => {
-        await addItem("characters", { name, dataUrl: reader.result });
-        document.getElementById("charNameInput").value = "";
-        fileInput.value = "";
-        status.textContent = `「${name}」を登録しました！`;
-        await renderCharacters();
-      };
-      reader.readAsDataURL(file);
-    });
-
-    async function renderCharacters() {
-      charactersCache = await getAll("characters");
-      const selectGrid = document.getElementById("selectCharGrid");
-      const manageGrid = document.getElementById("manageCharGrid");
-      const noCharHint = document.getElementById("noCharHint");
-
-      selectGrid.innerHTML = "";
-      manageGrid.innerHTML = "";
-      noCharHint.classList.toggle("hidden", charactersCache.length > 0);
-
-      charactersCache.forEach((char) => {
-        const selEl = document.createElement("div");
-        selEl.className = "char-item" + (selectedCharIds.has(char.id) ? " selected" : "");
-        selEl.innerHTML = `<img src="${char.dataUrl}" alt="${char.name}"><div class="char-name">${char.name}</div>`;
-        selEl.addEventListener("click", () => {
-          if (selectedCharIds.has(char.id)) {
-            selectedCharIds.delete(char.id);
-          } else {
-            selectedCharIds.add(char.id);
-          }
-          renderCharacters();
-          drawDiaryCanvas();
-        });
-        selectGrid.appendChild(selEl);
-
-        const manEl = document.createElement("div");
-        manEl.className = "char-item";
-        manEl.innerHTML = `
-          <button class="delete-char" title="削除">×</button>
-          <img src="${char.dataUrl}" alt="${char.name}">
-          <div class="char-name">${char.name}</div>
-        `;
-        manEl.querySelector(".delete-char").addEventListener("click", async (e) => {
-          e.stopPropagation();
-          if (confirm(`「${char.name}」を削除しますか？`)) {
-            selectedCharIds.delete(char.id);
-            await deleteItem("characters", char.id);
-            await renderCharacters();
-            drawDiaryCanvas();
-          }
-        });
-        manageGrid.appendChild(manEl);
-      });
-    }
-
-    // ---- Gemini API でイラスト生成 ----
-    function dataUrlToInlineData(dataUrl) {
-      const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
-      if (!match) return null;
-      return {
-        mimeType: match[1],
-        data: match[2]
-      };
-    }
-
-    async function generateIllustrationWithGemini() {
-      const apiKey = (localStorage.getItem(STORAGE_KEY_API) || "").trim();
-      const model = (localStorage.getItem(STORAGE_KEY_MODEL) || DEFAULT_MODEL).trim();
-
-      if (!apiKey) {
-        setStatus("右上の「⚙️ せってい」からGemini APIキーを登録してね。", "error");
-        document.getElementById("settingsModal").classList.remove("hidden");
-        return;
-      }
-
-      const text = diaryTextEl.value.trim();
-      if (!text) {
-        setStatus("まず「今日あったこと」を話しかけるか入力してね。", "error");
-        return;
-      }
-
-      const weather = diaryWeatherEl.value || "";
-      const title = diaryTitleEl.value.trim() || "きょうの えにっき";
-      const chosenChars = charactersCache.filter((c) => selectedCharIds.has(c.id));
-
-      // プロンプト組み立て
-      const parts = [];
-      let charDesc = "";
-      if (chosenChars.length > 0) {
-        charDesc = "登場するキャラクターの参照画像を添付します。顔立ち・髪型・服装・雰囲気の特徴を活かして描いてください：\n";
-        chosenChars.forEach((c, idx) => {
-          charDesc += `・画像${idx + 1}: ${c.name}\n`;
-        });
-      }
-
-      const prompt = [
-        "日本の小学生の絵日記に載せる、温かくてやさしい水彩画・色鉛筆風のイラストを1枚描いてください。",
-        "画像の中に文字（タイトルやセリフ、日付など）は入れないでください。",
-        `タイトルの雰囲気: ${title}`,
-        `天気: ${weather}`,
-        `描いてほしい出来事:\n${text}`,
-        charDesc
-      ].filter(Boolean).join("\n\n");
-
-      parts.push({ text: prompt });
-
-      // 選択されたキャラクター画像を添付
-      for (const c of chosenChars) {
-        const inlineData = dataUrlToInlineData(c.dataUrl);
-        if (inlineData) {
-          parts.push({ inlineData });
-        }
-      }
-
-      aiLoadingOverlay.classList.remove("hidden");
-      aiGenerateBtn.disabled = true;
-      setStatus("AIがイラストをかいています...");
-
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: {
-              responseModalities: ["IMAGE", "TEXT"]
-            }
-          })
-        });
-
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`HTTP ${res.status}: ${errText}`);
-        }
-
-        const data = await res.json();
-        const candidateParts = data?.candidates?.[0]?.content?.parts || [];
-        const imgPart = candidateParts.find((p) => p.inlineData && p.inlineData.data);
-
-        if (!imgPart) {
-          throw new Error("レスポンスに画像が含まれていませんでした。モデル名やプロンプトを確認してください。");
-        }
-
-        const mime = imgPart.inlineData.mimeType || "image/png";
-        currentAiImageDataUrl = `data:${mime};base64,${imgPart.inlineData.data}`;
-        clearAiImgBtn.classList.remove("hidden");
-
-        await drawDiaryCanvas();
-        setStatus("AIの絵ができたよ！「💾 保存する」でのこせるよ。", "ok");
-      } catch (err) {
-        console.error(err);
-        setStatus("絵の作成に失敗しました：" + err.message, "error");
-      } finally {
-        aiLoadingOverlay.classList.add("hidden");
-        aiGenerateBtn.disabled = false;
-      }
-    }
-
-    aiGenerateBtn.addEventListener("click", generateIllustrationWithGemini);
-
-    clearAiImgBtn.addEventListener("click", async () => {
-      currentAiImageDataUrl = null;
-      clearAiImgBtn.classList.add("hidden");
-      await drawDiaryCanvas();
-      setStatus("絵をリセットしました。");
-    });
-
-    // ---- 絵日記キャンバス描画 ----
-    function loadImage(src) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = src;
-      });
-    }
-
-    async function drawDiaryCanvas() {
-      const w = canvas.width;
-      const h = canvas.height;
-      const dateStr = diaryDateEl.value || "";
-      const weather = diaryWeatherEl.value || "";
-      const title = diaryTitleEl.value.trim() || "きょうの えにっき";
-      const text = diaryTextEl.value.trim() || "ここにおはなしがはいります。";
-
-      // 背景
-      const grad = ctx.createLinearGradient(0, 0, 0, h);
-      if (weather.includes("あめ")) {
-        grad.addColorStop(0, "#d6eaf8");
-        grad.addColorStop(1, "#f4f6f7");
-      } else if (weather.includes("くもり")) {
-        grad.addColorStop(0, "#eaecee");
-        grad.addColorStop(1, "#fffaf0");
-      } else {
-        grad.addColorStop(0, "#fff2cc");
-        grad.addColorStop(1, "#ffe5d9");
-      }
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-
-      // ヘッダー帯
-      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-      ctx.fillRect(20, 16, w - 40, 44);
-      ctx.strokeStyle = "#ff9f43";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(20, 16, w - 40, 44);
-
-      ctx.fillStyle = "#2d3436";
-      ctx.font = "bold 19px sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText(`${dateStr} ${weather}`, 34, 45);
-
-      // タイトル
-      ctx.textAlign = "center";
-      ctx.font = "bold 23px sans-serif";
-      ctx.fillStyle = "#e67e22";
-      ctx.fillText(title, w / 2, 92);
-
-      // イラスト枠
-      const frameX = 24;
-      const frameY = 108;
-      const frameW = w - 48;
-      const frameH = 290;
-
-      ctx.fillStyle = "#fffaf2";
-      ctx.fillRect(frameX, frameY, frameW, frameH);
-
-      if (currentAiImageDataUrl) {
-        const aiImg = await loadImage(currentAiImageDataUrl);
-        if (aiImg) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(frameX, frameY, frameW, frameH);
-          ctx.clip();
-          // アスペクト比を維持して中央トリミング（cover）
-          const scale = Math.max(frameW / aiImg.width, frameH / aiImg.height);
-          const drawW = aiImg.width * scale;
-          const drawH = aiImg.height * scale;
-          const dx = frameX + (frameW - drawW) / 2;
-          const dy = frameY + (frameH - drawH) / 2;
-          ctx.drawImage(aiImg, dx, dy, drawW, drawH);
-          ctx.restore();
-        }
-      } else {
-        // AI画像がない場合は登録キャラを並べて表示
-        const chosen = charactersCache.filter((c) => selectedCharIds.has(c.id));
-        const areaY = frameY + frameH / 2 - 10;
-        if (chosen.length > 0) {
-          const size = chosen.length > 3 ? 96 : 116;
-          const spacing = 22;
-          const totalW = chosen.length * size + (chosen.length - 1) * spacing;
-          let startX = (w - totalW) / 2;
-
-          for (const char of chosen) {
-            const img = await loadImage(char.dataUrl);
-            const cx = startX + size / 2;
-            const cy = areaY;
-
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
-            ctx.closePath();
-            ctx.fillStyle = "#fff";
-            ctx.fill();
-            ctx.clip();
-            if (img) ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size);
-            ctx.restore();
-
-            ctx.strokeStyle = "#ff9f43";
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.arc(cx, cy, size / 2, 0, Math.PI * 2);
-            ctx.stroke();
-
-            ctx.fillStyle = "#2d3436";
-            ctx.font = "bold 16px sans-serif";
-            ctx.fillText(char.name, cx, cy + size / 2 + 22);
-
-            startX += size + spacing;
-          }
-        } else {
-          ctx.fillStyle = "#b2bec3";
-          ctx.font = "bold 18px sans-serif";
-          ctx.fillText("（✨ AIで絵をかく ボタンを押してね）", w / 2, areaY + 10);
-        }
-      }
-
-      ctx.strokeStyle = "#ff9f43";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(frameX, frameY, frameW, frameH);
-
-      // 下部 文章ボックス
-      const boxY = 412;
-      const boxH = 132;
-      ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
-      ctx.fillRect(24, boxY, w - 48, boxH);
-      ctx.strokeStyle = "#feca57";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(24, boxY, w - 48, boxH);
-
-      // 折り返し描画
-      ctx.fillStyle = "#2d3436";
-      ctx.font = "18px sans-serif";
-      ctx.textAlign = "left";
-      const maxWidth = w - 84;
-      const lineHeight = 28;
-      let x = 42;
-      let y = boxY + 36;
-      let line = "";
-
-      for (const ch of text) {
-        if (ch === "\n") {
-          ctx.fillText(line, x, y);
-          line = "";
-          y += lineHeight;
-          continue;
-        }
-        const testLine = line + ch;
-        if (ctx.measureText(testLine).width > maxWidth) {
-          ctx.fillText(line, x, y);
-          line = ch;
-          y += lineHeight;
-          if (y > boxY + boxH - 14) break;
-        } else {
-          line = testLine;
-        }
-      }
-      if (line && y <= boxY + boxH - 14) {
-        ctx.fillText(line, x, y);
-      }
-    }
-
-    document.getElementById("previewBtn").addEventListener("click", async () => {
-      await drawDiaryCanvas();
-      setStatus("プレビューを更新しました。");
-    });
-
-    [diaryDateEl, diaryWeatherEl, diaryTitleEl, diaryTextEl].forEach((el) => {
-      el.addEventListener("input", () => drawDiaryCanvas());
-    });
-
-    // ---- 保存 ----
-    document.getElementById("saveBtn").addEventListener("click", async () => {
-      await drawDiaryCanvas();
-      const entry = {
-        date: diaryDateEl.value,
-        weather: diaryWeatherEl.value,
-        title: diaryTitleEl.value.trim() || "きょうの えにっき",
-        text: diaryTextEl.value.trim(),
-        imageDataUrl: canvas.toDataURL("image/png"),
-        createdAt: new Date().toISOString()
-      };
-      await addItem("diaries", entry);
-      setStatus("「みんなの絵日記」に保存しました！", "ok");
-    });
-
-    // ---- ダウンロード ----
-    document.getElementById("downloadBtn").addEventListener("click", () => {
-      const link = document.createElement("a");
-      link.download = `enikki_${diaryDateEl.value || "today"}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
-    });
-
-    // ---- アルバム表示 ----
-    async function renderAlbum() {
-      const list = document.getElementById("diaryList");
-      const emptyMsg = document.getElementById("emptyAlbumMsg");
-      const diaries = (await getAll("diaries")).sort((a, b) =>
-        (b.createdAt || "").localeCompare(a.createdAt || "")
-      );
-
-      list.innerHTML = "";
-      emptyMsg.classList.toggle("hidden", diaries.length > 0);
-
-      diaries.forEach((d) => {
-        const card = document.createElement("div");
-        card.className = "diary-card";
-        card.innerHTML = `
-          <img src="${d.imageDataUrl}" alt="${d.title}" />
-          <div class="diary-card-body">
-            <div>
-              <div class="diary-meta">${d.date} / ${d.weather}</div>
-              <div style="font-weight:bold; margin-bottom:4px;">${d.title}</div>
-              <div class="diary-text">${d.text}</div>
-            </div>
-            <div class="row-inline" style="justify-content:flex-end; margin-bottom:0;">
-              <button class="btn-danger" style="padding:6px 10px; font-size:0.8rem;">けす</button>
-            </div>
+  <div id="global-error" class="error hidden"></div>
+
+  <!-- ホーム -->
+  <section id="view-home">
+    <div class="card">
+      <img class="hero" src="assets/hero.webp" alt="Nobuさん、しずく2号、晴也くん">
+      <h2 style="margin-top:14px">今日は誰が書きますか？</h2>
+      <div class="writers">
+        <button class="writer" id="writer-nobu" type="button">
+          <img src="assets/nobu.webp" alt="Nobuさん">Nobuさん
+        </button>
+        <button class="writer" id="writer-haruya" type="button">
+          <img src="assets/haruya.webp" alt="晴也くん">晴也くん
+        </button>
+      </div>
+      <button class="btn wide" id="go-write" type="button">✏️ 日記を書く</button>
+      <button class="btn sub wide" id="go-album" type="button">📚 アルバムを見る</button>
+    </div>
+    <div class="card">
+      <h2>登場人物</h2>
+      <div class="chars">
+        <div class="char"><img src="assets/shizuku.webp" alt="しずく2号">しずく2号<br>
+          <span class="muted">ナビゲーター</span></div>
+        <div class="char"><img src="assets/nobu.webp" alt="Nobuさん">Nobuさん</div>
+        <div class="char"><img src="assets/haruya.webp" alt="晴也くん">晴也くん</div>
+      </div>
+      <p class="muted">画像はこれまでにアップしたものを使っています。後から差し替えもできます。</p>
+    </div>
+  </section>
+
+  <!-- 日記を書く -->
+  <section id="view-write" class="hidden">
+    <div class="card">
+      <h2>✏️ 日記を書く（<span id="write-writer-name">Nobuさん</span>）</h2>
+      <div class="row">
+        <div>
+          <label for="f-date">日付</label>
+          <input type="date" id="f-date">
+        </div>
+        <div>
+          <label for="f-weather">天気</label>
+          <select id="f-weather">
+            <option>晴れ</option><option>くもり</option><option>雨</option>
+            <option>雪</option><option>風が強い</option>
+          </select>
+        </div>
+      </div>
+      <label for="f-title">題名</label>
+      <input type="text" id="f-title" placeholder="例：公園でサッカーをした日">
+      <label for="f-body">本文</label>
+      <textarea id="f-body" placeholder="今日あったことを自由に書いてね。話して入力しても、キーボードで打ってもOKです。"></textarea>
+      <p class="muted">入力方法はキーボード側で選べます（Typelessなどの音声入力もそのまま使えます）。</p>
+      <button class="btn sub" id="open-questions" type="button">💡 思い浮かばないときは質問に答えてね</button>
+
+      <!-- 質問サポート（同じカード内で切り替え、スクロール不要） -->
+      <div id="question-box" class="hidden" style="margin-top:16px">
+        <div class="bubble">
+          <img src="assets/shizuku.webp" alt="しずく2号">
+          <div class="text">
+            <div class="muted" id="q-progress"></div>
+            <div id="q-text"></div>
           </div>
-        `;
-        card.querySelector("button").addEventListener("click", async () => {
-          if (confirm("この絵日記をけしますか？")) {
-            await deleteItem("diaries", d.id);
-            renderAlbum();
-          }
-        });
-        list.appendChild(card);
-      });
+        </div>
+        <label for="q-answer">答え</label>
+        <textarea id="q-answer" class="small" placeholder="短くても大丈夫です"></textarea>
+        <div>
+          <button class="btn" id="q-next" type="button">次へ →</button>
+          <button class="btn sub" id="q-skip" type="button">スキップ</button>
+          <button class="btn orange" id="q-finish" type="button">ここまでで完成</button>
+        </div>
+        <p class="muted">答えた内容は本文に組み込まれます。1問だけでも完成できます。</p>
+      </div>
+
+      <h3>絵に出てくる人</h3>
+      <div class="chars" id="char-checks">
+        <label class="char" data-char="shizuku">
+          <img src="assets/shizuku.webp" alt="しずく2号">
+          <input type="checkbox" value="shizuku"> しずく2号
+        </label>
+        <label class="char" data-char="nobu">
+          <img src="assets/nobu.webp" alt="Nobuさん">
+          <input type="checkbox" value="nobu"> Nobuさん
+        </label>
+        <label class="char" data-char="haruya">
+          <img src="assets/haruya.webp" alt="晴也くん">
+          <input type="checkbox" value="haruya"> 晴也くん
+        </label>
+      </div>
+
+      <h3>絵日記の画像</h3>
+      <div id="image-area">
+        <p class="muted" id="image-placeholder">まだ画像がありません。本文を書いてから作るのがおすすめです。</p>
+        <img id="generated-img" class="detail-img hidden" alt="AIが作った絵日記の画像">
+      </div>
+      <div id="image-status"></div>
+      <button class="btn orange" id="generate-btn" type="button">🎨 AIで画像を作る</button>
+      <button class="btn sub hidden" id="regenerate-btn" type="button">もう一度作る</button>
+
+      <div id="save-status"></div>
+      <button class="btn wide" id="save-btn" type="button">💾 この日記を保存する</button>
+    </div>
+  </section>
+
+  <!-- アルバム -->
+  <section id="view-album" class="hidden">
+    <div class="card">
+      <h2>📚 アルバム</h2>
+      <div id="album-status" class="muted">読み込んでいます…</div>
+      <div class="album" id="album-list"></div>
+    </div>
+  </section>
+
+  <!-- 日記詳細 -->
+  <section id="view-detail" class="hidden">
+    <div class="card" id="detail-card"></div>
+    <div class="card">
+      <h2>💬 お返事</h2>
+      <div id="reply-list"></div>
+      <label for="reply-writer">お返事を書く人</label>
+      <select id="reply-writer">
+        <option value="nobu">Nobuさん</option>
+        <option value="haruya">晴也くん</option>
+      </select>
+      <label for="reply-body">お返事の本文</label>
+      <textarea id="reply-body" class="small" placeholder="短いお返事を書いてね"></textarea>
+      <div id="reply-status"></div>
+      <button class="btn" id="reply-send" type="button">お返事を送る</button>
+      <button class="btn sub" id="back-album" type="button">← アルバムに戻る</button>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section id="view-settings" class="hidden">
+    <div class="card">
+      <h2>⚙️ 設定</h2>
+      <p>ここで入力した内容は、このブラウザの中だけに保存されます。
+         GitHubのコードには書かれません。</p>
+      <label for="s-gas-url">GASのURL（ウェブアプリのURL）</label>
+      <input type="url" id="s-gas-url" placeholder="https://script.google.com/macros/s/……/exec">
+      <label for="s-passcode">合言葉</label>
+      <input type="password" id="s-passcode" placeholder="家族で決めた合言葉">
+      <div id="settings-status"></div>
+      <button class="btn" id="settings-save" type="button">設定を保存する</button>
+      <button class="btn sub" id="settings-test" type="button">接続テスト</button>
+      <button class="btn sub" id="settings-clear" type="button">設定を消してデモモードに戻す</button>
+      <p class="muted">晴也くんのPCとNobuさんのスマホ・PCの両方に、同じURLと合言葉を入れてください。</p>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   はるの交換絵日記 フロントエンド
+   - GitHub Pages でそのまま動く単一ファイル構成
+   - 保存・画像生成は GAS（Google Apps Script）経由
+   - GAS未設定時はデモモード（localStorage保存）
+   ============================================================ */
+
+// 質問サポートの文面（ここを書き換えるだけで変更できます）
+var SUPPORT_QUESTIONS = [
+  "今日の「やった！」「びっくり」「うれしい・おいしい」、どれかある？",
+  "どこで、誰と一緒だった？",
+  "そのあと、どうなった？",
+  "絵にするとしたら、どの場面？",
+  "相手に聞いてみたいことはある？"
+];
+
+var WRITERS = { nobu: "Nobuさん", haruya: "晴也くん" };
+var CHAR_NAMES = { shizuku: "しずく2号", nobu: "Nobuさん", haruya: "晴也くん" };
+var LS = { gasUrl: "haruDiary.gasUrl", passcode: "haruDiary.passcode",
+           writer: "haruDiary.writer", demo: "haruDiary.demoData" };
+
+var state = {
+  writer: localStorage.getItem(LS.writer) || "nobu",
+  diaries: [],
+  currentDiaryId: null,
+  generatedImage: null,   // {imageId, imageUrl}
+  questionIndex: 0,
+  questionAnswers: []
+};
+
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function gasUrl(){
+  return (localStorage.getItem(LS.gasUrl) ||
+          (window.APP_CONFIG && window.APP_CONFIG.GAS_URL) || "").trim();
+}
+function passcode(){ return localStorage.getItem(LS.passcode) || ""; }
+function isDemo(){ return !gasUrl(); }
+function todayStr(){
+  var d = new Date();
+  return d.getFullYear() + "-" +
+    String(d.getMonth()+1).padStart(2,"0") + "-" +
+    String(d.getDate()).padStart(2,"0");
+}
+function showError(el, msg){
+  el.innerHTML = msg ? '<div class="error">' + esc(msg) + "</div>" : "";
+}
+function showOk(el, msg){
+  el.innerHTML = msg ? '<div class="ok">' + esc(msg) + "</div>" : "";
+}
+
+/* ---------- GAS 通信（CORS回避のため text/plain でPOST） ---------- */
+function api(action, payload){
+  var body = Object.assign({ action: action, passcode: passcode() }, payload || {});
+  return fetch(gasUrl(), {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(body)
+  }).then(function(res){
+    if (!res.ok) throw new Error("サーバーエラー（HTTP " + res.status + "）");
+    return res.json();
+  }).then(function(json){
+    if (!json || json.ok !== true){
+      throw new Error((json && json.error) || "不明なエラーが返りました");
     }
+    return json;
+  }).catch(function(err){
+    if (err instanceof TypeError){
+      throw new Error("GASに接続できませんでした。設定画面のURLと、GASのデプロイ設定（アクセス：全員）を確認してください。");
+    }
+    throw err;
+  });
+}
 
-    // ---- 設定モーダル ----
-    const settingsModal = document.getElementById("settingsModal");
-    const apiKeyInput = document.getElementById("apiKeyInput");
-    const modelNameInput = document.getElementById("modelNameInput");
+/* ---------- デモモード（localStorage） ---------- */
+function demoLoad(){
+  try { return JSON.parse(localStorage.getItem(LS.demo)) || {diaries:[],replies:[]}; }
+  catch(e){ return {diaries:[],replies:[]}; }
+}
+function demoSave(data){ localStorage.setItem(LS.demo, JSON.stringify(data)); }
+function demoApi(action, payload){
+  var data = demoLoad();
+  return new Promise(function(resolve, reject){
+    setTimeout(function(){
+      try{
+        if (action === "ping"){ resolve({ok:true, demo:true}); }
+        else if (action === "list"){
+          resolve({ok:true, diaries:data.diaries, replies:data.replies});
+        }
+        else if (action === "saveDiary"){
+          var d = Object.assign({}, payload.diary, {
+            id: "demo-" + Date.now(), createdAt: new Date().toISOString(),
+            imageId: "", imageUrl: ""
+          });
+          data.diaries.unshift(d); demoSave(data);
+          resolve({ok:true, diary:d});
+        }
+        else if (action === "saveReply"){
+          var r = Object.assign({}, payload.reply, {
+            id: "demo-r-" + Date.now(), createdAt: new Date().toISOString()
+          });
+          data.replies.push(r); demoSave(data);
+          resolve({ok:true, reply:r});
+        }
+        else if (action === "generateImage"){
+          reject(new Error("AI画像生成はGAS設定後に使えます。設定画面からGASのURLと合言葉を入れてください。"));
+        }
+        else { reject(new Error("不明な操作です: " + action)); }
+      }catch(e){ reject(e); }
+    }, 150);
+  });
+}
+function callApi(action, payload){
+  return isDemo() ? demoApi(action, payload) : api(action, payload);
+}
 
-    document.getElementById("openSettingsBtn").addEventListener("click", () => {
-      apiKeyInput.value = localStorage.getItem(STORAGE_KEY_API) || "";
-      modelNameInput.value = localStorage.getItem(STORAGE_KEY_MODEL) || DEFAULT_MODEL;
-      settingsModal.classList.remove("hidden");
+/* ---------- 画面切り替え ---------- */
+var VIEWS = ["home","write","album","detail","settings"];
+function showView(name){
+  VIEWS.forEach(function(v){
+    $("view-" + v).classList.toggle("hidden", v !== name);
+    var nav = $("nav-" + v);
+    if (nav) nav.classList.toggle("active", v === name);
+  });
+  $("demo-notice").classList.toggle("hidden", !isDemo());
+  window.scrollTo(0, 0);
+  if (name === "album") loadAlbum();
+}
+
+/* ---------- 書く人 ---------- */
+function setWriter(w){
+  state.writer = w;
+  localStorage.setItem(LS.writer, w);
+  $("writer-nobu").classList.toggle("selected", w === "nobu");
+  $("writer-haruya").classList.toggle("selected", w === "haruya");
+  $("write-writer-name").textContent = WRITERS[w];
+  $("reply-writer").value = w;
+  // 登場人物の初期チェック: 書く人 + しずく2号
+  document.querySelectorAll("#char-checks input[type=checkbox]").forEach(function(cb){
+    cb.checked = (cb.value === w || cb.value === "shizuku");
+    cb.closest(".char").classList.toggle("selected", cb.checked);
+  });
+}
+function selectedCharacters(){
+  var out = [];
+  document.querySelectorAll("#char-checks input[type=checkbox]:checked")
+    .forEach(function(cb){ out.push(cb.value); });
+  return out;
+}
+
+/* ---------- 質問サポート ---------- */
+function openQuestions(){
+  state.questionIndex = 0;
+  state.questionAnswers = [];
+  $("question-box").classList.remove("hidden");
+  renderQuestion();
+  $("q-answer").focus();
+}
+function renderQuestion(){
+  var i = state.questionIndex;
+  $("q-progress").textContent =
+    "質問 " + (i + 1) + " / " + SUPPORT_QUESTIONS.length + "（答えなくても大丈夫）";
+  $("q-text").textContent = SUPPORT_QUESTIONS[i];
+  $("q-answer").value = "";
+  $("q-next").textContent =
+    (i === SUPPORT_QUESTIONS.length - 1) ? "答えて完成 →" : "次へ →";
+}
+function collectAnswer(){
+  var a = $("q-answer").value.trim();
+  if (a) state.questionAnswers.push(a);
+}
+function finishQuestions(){
+  collectAnswer();
+  if (state.questionAnswers.length){
+    var body = $("f-body");
+    var addition = state.questionAnswers.join("\n");
+    body.value = body.value.trim()
+      ? body.value.replace(/\s+$/, "") + "\n" + addition
+      : addition;
+    if (!$("f-title").value.trim()){
+      $("f-title").value = state.questionAnswers[0].slice(0, 24);
+    }
+  }
+  $("question-box").classList.add("hidden");
+  $("f-body").focus();
+}
+function nextQuestion(skip){
+  if (!skip) collectAnswer();
+  if (state.questionIndex >= SUPPORT_QUESTIONS.length - 1){
+    // 最後の質問: 答えは collectAnswer 済みなので二重に集めない
+    var answers = state.questionAnswers;
+    state.questionAnswers = [];
+    $("q-answer").value = "";
+    if (answers.length){
+      var body = $("f-body");
+      var addition = answers.join("\n");
+      body.value = body.value.trim()
+        ? body.value.replace(/\s+$/, "") + "\n" + addition
+        : addition;
+      if (!$("f-title").value.trim()) $("f-title").value = answers[0].slice(0, 24);
+    }
+    $("question-box").classList.add("hidden");
+    $("f-body").focus();
+    return;
+  }
+  state.questionIndex++;
+  renderQuestion();
+  $("q-answer").focus();  // 同じ場所で切り替わるのでスクロール不要
+}
+
+/* ---------- 画像生成 ---------- */
+function diaryDraft(){
+  return {
+    writer: state.writer,
+    date: $("f-date").value || todayStr(),
+    weather: $("f-weather").value,
+    title: $("f-title").value.trim(),
+    body: $("f-body").value.trim(),
+    characters: selectedCharacters()
+  };
+}
+function generateImage(){
+  var draft = diaryDraft();
+  var status = $("image-status");
+  if (!draft.body){
+    showError(status, "先に本文を書いてください。本文の内容から絵を作ります。");
+    return;
+  }
+  if (!draft.characters.length){
+    showError(status, "絵に出てくる人を1人以上選んでください。");
+    return;
+  }
+  var btns = [$("generate-btn"), $("regenerate-btn")];
+  btns.forEach(function(b){ b.disabled = true; });
+  status.innerHTML = '<div class="ok"><span class="spinner"></span>' +
+    "AIが絵を描いています… 30秒ほどかかることがあります。</div>";
+  callApi("generateImage", { diary: draft }).then(function(json){
+    state.generatedImage = { imageId: json.imageId, imageUrl: json.imageUrl };
+    var img = $("generated-img");
+    img.src = json.imageDataUrl || json.imageUrl;
+    img.classList.remove("hidden");
+    $("image-placeholder").classList.add("hidden");
+    $("regenerate-btn").classList.remove("hidden");
+    showOk(status, "絵ができました。気に入らなければ「もう一度作る」もできます。");
+  }).catch(function(err){
+    showError(status, "画像生成に失敗しました。\n" + err.message);
+  }).finally(function(){
+    btns.forEach(function(b){ b.disabled = false; });
+  });
+}
+
+/* ---------- 保存 ---------- */
+function saveDiary(){
+  var draft = diaryDraft();
+  var status = $("save-status");
+  if (!draft.title){ showError(status, "題名を入れてください。"); $("f-title").focus(); return; }
+  if (!draft.body){ showError(status, "本文を書いてください。"); $("f-body").focus(); return; }
+  var btn = $("save-btn");
+  btn.disabled = true;
+  status.innerHTML = '<div class="ok"><span class="spinner"></span>保存しています…</div>';
+  var payload = { diary: Object.assign({}, draft, {
+    imageId: state.generatedImage ? state.generatedImage.imageId : ""
+  })};
+  callApi("saveDiary", payload).then(function(){
+    showOk(status, "保存しました。アルバムで見られます。");
+    // 次の日記用にリセット
+    $("f-title").value = ""; $("f-body").value = "";
+    state.generatedImage = null;
+    $("generated-img").classList.add("hidden");
+    $("image-placeholder").classList.remove("hidden");
+    $("regenerate-btn").classList.add("hidden");
+    $("image-status").innerHTML = "";
+    setTimeout(function(){ showView("album"); }, 900);
+  }).catch(function(err){
+    showError(status, "保存に失敗しました。\n" + err.message);
+  }).finally(function(){ btn.disabled = false; });
+}
+
+/* ---------- アルバム・詳細・お返事 ---------- */
+function loadAlbum(){
+  var status = $("album-status"), list = $("album-list");
+  status.textContent = "読み込んでいます…";
+  callApi("list", {}).then(function(json){
+    state.diaries = json.diaries || [];
+    state.replies = json.replies || [];
+    if (!state.diaries.length){
+      status.textContent = "まだ日記がありません。「日記を書く」から最初の一枚をどうぞ。";
+      list.innerHTML = "";
+      return;
+    }
+    status.textContent = state.diaries.length + " 件の日記";
+    list.innerHTML = state.diaries.map(function(d){
+      var replyCount = state.replies.filter(function(r){
+        return r.diaryId === d.id;
+      }).length;
+      var img = d.imageUrl
+        ? '<img src="' + esc(d.imageUrl) + '" alt="" loading="lazy">'
+        : '<img src="assets/hero.webp" alt="" loading="lazy">';
+      return '<button class="diary-card" type="button" data-diary-id="' + esc(d.id) + '">' +
+        img +
+        '<div class="meta"><div class="title">' + esc(d.title) + "</div>" +
+        '<div class="muted">' + esc(d.date) + "・" + esc(d.weather) + "・" +
+        esc(WRITERS[d.writer] || d.writer) +
+        (replyCount ? "・💬" + replyCount : "") + "</div></div></button>";
+    }).join("");
+    list.querySelectorAll("[data-diary-id]").forEach(function(card){
+      card.addEventListener("click", function(){
+        openDetail(card.getAttribute("data-diary-id"));
+      });
     });
+  }).catch(function(err){
+    status.textContent = "";
+    showError($("global-error"), "アルバムの読み込みに失敗しました。\n" + err.message);
+  });
+}
+function openDetail(id){
+  var d = state.diaries.filter(function(x){ return x.id === id; })[0];
+  if (!d) return;
+  state.currentDiaryId = id;
+  var chars = (d.characters || []).map(function(c){
+    return CHAR_NAMES[c] || c;
+  }).join("、");
+  $("detail-card").innerHTML =
+    "<h2>" + esc(d.title) + "</h2>" +
+    '<div class="muted">' + esc(d.date) + "・天気：" + esc(d.weather) +
+    "・書いた人：" + esc(WRITERS[d.writer] || d.writer) +
+    (chars ? "・出てくる人：" + esc(chars) : "") + "</div>" +
+    (d.imageUrl
+      ? '<img class="detail-img" src="' + esc(d.imageUrl) + '" alt="絵日記の画像">'
+      : "") +
+    '<div class="body-text">' + esc(d.body) + "</div>";
+  renderReplies();
+  showView("detail");
+}
+function renderReplies(){
+  var replies = (state.replies || []).filter(function(r){
+    return r.diaryId === state.currentDiaryId;
+  });
+  $("reply-list").innerHTML = replies.length
+    ? replies.map(function(r){
+        return '<div class="reply"><span class="badge">' +
+          esc(WRITERS[r.writer] || r.writer) + "</span> " +
+          '<span class="muted">' + esc(String(r.createdAt || "").slice(0, 10)) +
+          '</span><div class="body-text">' + esc(r.body) + "</div></div>";
+      }).join("")
+    : '<p class="muted">まだお返事がありません。</p>';
+}
+function sendReply(){
+  var body = $("reply-body").value.trim();
+  var status = $("reply-status");
+  if (!body){ showError(status, "お返事を書いてください。"); return; }
+  var btn = $("reply-send");
+  btn.disabled = true;
+  callApi("saveReply", { reply: {
+    diaryId: state.currentDiaryId,
+    writer: $("reply-writer").value,
+    body: body
+  }}).then(function(json){
+    state.replies = state.replies || [];
+    state.replies.push(json.reply);
+    $("reply-body").value = "";
+    showOk(status, "お返事を送りました。");
+    renderReplies();
+  }).catch(function(err){
+    showError(status, "お返事の送信に失敗しました。\n" + err.message);
+  }).finally(function(){ btn.disabled = false; });
+}
 
-    document.getElementById("closeSettingsBtn").addEventListener("click", () => {
-      settingsModal.classList.add("hidden");
+/* ---------- 設定 ---------- */
+function loadSettingsForm(){
+  $("s-gas-url").value = gasUrl();
+  $("s-passcode").value = passcode();
+}
+function saveSettings(){
+  var url = $("s-gas-url").value.trim();
+  if (url && !/^https:\/\/script\.google\.com\//.test(url)){
+    showError($("settings-status"),
+      "URLがGASのウェブアプリURLらしくありません。https://script.google.com/ で始まるURLを入れてください。");
+    return;
+  }
+  if (url) localStorage.setItem(LS.gasUrl, url);
+  else localStorage.removeItem(LS.gasUrl);
+  localStorage.setItem(LS.passcode, $("s-passcode").value);
+  showOk($("settings-status"), url
+    ? "設定を保存しました。「接続テスト」で確認してみてください。"
+    : "設定を保存しました。デモモードで動きます。");
+  $("demo-notice").classList.toggle("hidden", !isDemo());
+}
+function testConnection(){
+  var status = $("settings-status");
+  if (isDemo()){
+    showError(status, "GASのURLが未設定です。先にURLと合言葉を入れて保存してください。");
+    return;
+  }
+  status.innerHTML = '<div class="ok"><span class="spinner"></span>接続を確かめています…</div>';
+  api("ping", {}).then(function(){
+    showOk(status, "接続できました。合言葉も合っています。");
+  }).catch(function(err){
+    showError(status, "接続できませんでした。\n" + err.message);
+  });
+}
+
+/* ---------- 初期化 ---------- */
+document.addEventListener("DOMContentLoaded", function(){
+  $("f-date").value = todayStr();
+  setWriter(state.writer);
+  loadSettingsForm();
+  document.querySelectorAll("nav button").forEach(function(b){
+    b.addEventListener("click", function(){ showView(b.getAttribute("data-view")); });
+  });
+  $("writer-nobu").addEventListener("click", function(){ setWriter("nobu"); });
+  $("writer-haruya").addEventListener("click", function(){ setWriter("haruya"); });
+  $("go-write").addEventListener("click", function(){ showView("write"); });
+  $("go-album").addEventListener("click", function(){ showView("album"); });
+  $("open-questions").addEventListener("click", openQuestions);
+  $("q-next").addEventListener("click", function(){ nextQuestion(false); });
+  $("q-skip").addEventListener("click", function(){ nextQuestion(true); });
+  $("q-finish").addEventListener("click", finishQuestions);
+  document.querySelectorAll("#char-checks input[type=checkbox]").forEach(function(cb){
+    cb.addEventListener("change", function(){
+      cb.closest(".char").classList.toggle("selected", cb.checked);
     });
-
-    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
-      localStorage.setItem(STORAGE_KEY_API, apiKeyInput.value.trim());
-      localStorage.setItem(STORAGE_KEY_MODEL, modelNameInput.value.trim() || DEFAULT_MODEL);
-      settingsModal.classList.add("hidden");
-      setStatus("せっていを保存しました。", "ok");
-    });
-
-    // ---- 起動 ----
-    (async () => {
-      await openDB();
-      await renderCharacters();
-      await drawDiaryCanvas();
-    })();
-  </script>
+  });
+  $("generate-btn").addEventListener("click", generateImage);
+  $("regenerate-btn").addEventListener("click", generateImage);
+  $("save-btn").addEventListener("click", saveDiary);
+  $("reply-send").addEventListener("click", sendReply);
+  $("back-album").addEventListener("click", function(){ showView("album"); });
+  $("settings-save").addEventListener("click", saveSettings);
+  $("settings-test").addEventListener("click", testConnection);
+  $("settings-clear").addEventListener("click", function(){
+    localStorage.removeItem(LS.gasUrl);
+    localStorage.removeItem(LS.passcode);
+    loadSettingsForm();
+    showOk($("settings-status"), "設定を消しました。デモモードに戻ります。");
+    $("demo-notice").classList.remove("hidden");
+  });
+  showView("home");
+});
+</script>
 </body>
 </html>
