@@ -230,6 +230,11 @@
   <section id="view-detail" class="hidden">
     <div class="card" id="detail-card"></div>
     <div class="card">
+      <button class="btn sub" id="detail-prev" type="button">← 前の日記</button>
+      <button class="btn sub" id="detail-next" type="button">次の日記 →</button>
+      <button class="btn sub" id="detail-back" type="button">アルバムに戻る</button>
+    </div>
+    <div class="card">
       <h2>📷 絵日記の画像</h2>
       <p class="muted">Geminiなどで作った画像を、この日記に付けられます。</p>
       <div id="detail-image-status"></div>
@@ -690,6 +695,7 @@ function openDetail(id){
       : "") +
     '<div class="body-text">' + esc(d.body) + "</div>";
   renderReplies();
+  updateDetailNav();
   showView("detail");
 }
 function renderReplies(){
@@ -726,6 +732,21 @@ function sendReply(){
   }).finally(function(){ btn.disabled = false; });
 }
 
+function moveDetail(delta){
+  var idx = state.diaries.findIndex(function(x){
+    return x.id === state.currentDiaryId;
+  });
+  var next = state.diaries[idx + delta];
+  if (next) openDetail(next.id);
+}
+function updateDetailNav(){
+  var idx = state.diaries.findIndex(function(x){
+    return x.id === state.currentDiaryId;
+  });
+  // 一覧は新しい順。前の日記=1つ古い=次の要素、次の日記=1つ新しい=前の要素
+  $("detail-prev").disabled = idx < 0 || idx >= state.diaries.length - 1;
+  $("detail-next").disabled = idx <= 0;
+}
 function deleteCurrentDiary(){
   var d = state.diaries.filter(function(x){
     return x.id === state.currentDiaryId;
@@ -809,6 +830,9 @@ document.addEventListener("DOMContentLoaded", function(){
     $("detail-upload-file").click();
   });
   $("detail-delete-btn").addEventListener("click", deleteCurrentDiary);
+  $("detail-prev").addEventListener("click", function(){ moveDetail(1); });
+  $("detail-next").addEventListener("click", function(){ moveDetail(-1); });
+  $("detail-back").addEventListener("click", function(){ showView("album"); });
   $("detail-upload-file").addEventListener("change", function(e){
     onDetailUploadChosen(e.target.files[0]); e.target.value = "";
   });
