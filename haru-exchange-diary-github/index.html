@@ -304,6 +304,19 @@ var CHAR_NAMES = { shizuku: "しずく2号", nobu: "Nobuさん", haruya: "晴也
 var LS = { gasUrl: "haruDiary.gasUrl", passcode: "haruDiary.passcode",
            writer: "haruDiary.writer", demo: "haruDiary.demoData" };
 
+/* 設定入りリンク（?gas=...&key=...）で開いたら設定を保存し、URLからは消す */
+(function(){
+  try {
+    var q = new URLSearchParams(location.search);
+    var g = q.get("gas"), k = q.get("key");
+    if (g || k) {
+      if (g) localStorage.setItem(LS.gasUrl, g.trim());
+      if (k) localStorage.setItem(LS.passcode, k);
+      history.replaceState(null, "", location.pathname + location.hash);
+    }
+  } catch(e) {}
+})();
+
 var state = {
   writer: localStorage.getItem(LS.writer) || "nobu",
   diaries: [],
