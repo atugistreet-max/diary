@@ -252,6 +252,8 @@
       <select id="reply-writer">
         <option value="nobu">Nobuさん</option>
         <option value="haruya">晴也くん</option>
+        <option value="yuya">佑也さん</option>
+        <option value="sachie">幸恵さん</option>
       </select>
       <label for="reply-body">お返事の本文</label>
       <textarea id="reply-body" class="small" placeholder="短いお返事を書いてね。YouTubeのリンクを貼ると動画も出るよ"></textarea>
@@ -299,7 +301,7 @@ var SUPPORT_QUESTIONS = [
   "相手に聞いてみたいことはある？"
 ];
 
-var WRITERS = { nobu: "Nobuさん", haruya: "晴也くん" };
+var WRITERS = { nobu: "Nobuさん", haruya: "晴也くん", yuya: "佑也さん", sachie: "幸恵さん" };
 var CHAR_NAMES = { shizuku: "しずく2号", nobu: "Nobuさん", haruya: "晴也くん", yuya: "佑也さん", sachie: "幸恵さん" };
 var LS = { gasUrl: "haruDiary.gasUrl", passcode: "haruDiary.passcode",
            writer: "haruDiary.writer", demo: "haruDiary.demoData" };
@@ -464,7 +466,8 @@ function setWriter(w){
   $("writer-nobu").classList.toggle("selected", w === "nobu");
   $("writer-haruya").classList.toggle("selected", w === "haruya");
   $("write-writer-name").textContent = WRITERS[w];
-  $("reply-writer").value = w;
+  var rw = $("reply-writer");
+  if (rw.value === "nobu" || rw.value === "haruya" || !rw.value) rw.value = w;
   // 登場人物の初期チェック: 書く人 + しずく2号
   document.querySelectorAll("#char-checks input[type=checkbox]").forEach(function(cb){
     cb.checked = (cb.value === w || cb.value === "shizuku");
@@ -839,6 +842,11 @@ document.addEventListener("DOMContentLoaded", function(){
   loadSettingsForm();
   document.querySelectorAll("nav button").forEach(function(b){
     b.addEventListener("click", function(){ showView(b.getAttribute("data-view")); });
+  });
+  var savedReplyWriter = localStorage.getItem("haruDiary.replyWriter");
+  if (savedReplyWriter) $("reply-writer").value = savedReplyWriter;
+  $("reply-writer").addEventListener("change", function(){
+    localStorage.setItem("haruDiary.replyWriter", this.value);
   });
   $("writer-nobu").addEventListener("click", function(){ setWriter("nobu"); });
   $("writer-haruya").addEventListener("click", function(){ setWriter("haruya"); });
